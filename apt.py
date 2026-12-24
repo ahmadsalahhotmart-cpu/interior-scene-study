@@ -1,0 +1,59 @@
+# The flat: one furnished living room, lit for a storm at night or a clear morning
+from kit import *; import kit
+W,H=1.65,1.4; FZ=-.92; CZ=1.90; XL,XR,YB=-2.55,4.35,-5.6
+def build(mode='storm',curtains=True,furniture=True,sofa=True):
+    kit.sc.cycles.seed=0; sc=kit.sc; day=mode!='storm'
+    wall=pbr('Wall','painted_plaster_wall',.55,tint='e9e0d2' if day else 'd8cdbd',coord='World',bump=.55,sat=.35,val=1.25,ao=.4,spec=.3); white=mat('Trim','e9e5dd',.42); ceil=mat('Ceil','ece8e0',.9)
+    t0,t1=.0,.30
+    for n,b in dict(L=(XL,-.012,FZ,CZ),R=(W+.012,XR,FZ,CZ),T=(-.012,W+.012,H+.012,CZ),B=(-.012,W+.012,FZ,-.012)).items(): box('Wall'+n,b[0],b[1],t0,t1,b[2],b[3],wall)
+    box('WLeft',XL-.1,XL,YB,.3,FZ,CZ,wall); box('WRight',XR,XR+.1,YB,.3,FZ,CZ,wall); box('WBack',XL,XR,YB-.1,YB,FZ,CZ,wall); box('Ceiling',XL-.1,XR+.1,YB-.1,.3,CZ,CZ+.1,ceil)
+    for n,b in dict(A=(XL,XR,-.10,0),C=(XL,XL+.10,YB,0),D=(XR-.10,XR,YB,0)).items(): box('Cove'+n,b[0],b[1],b[2],b[3],CZ-.075,CZ,white,.012)
+    fl=pbr('Parquet','herringbone_parquet',1.,bump=.7,rough=.78,val=.72 if not day else .85,sat=.95); w,d=XR-XL,-YB; k=1.9
+    mesh('Floor',[(XL,YB,FZ),(XR,YB,FZ),(XR,0,FZ),(XL,0,FZ)],[(0,1,2,3)],fl,False,uv=[(0,0),(w/k,0),(w/k,d/k),(0,d/k)])
+    for n,b in dict(A=(XL,XR,-.016,0),C=(XL,XL+.016,YB,0),D=(XR-.016,XR,YB,0)).items(): box('Skirt'+n,b[0],b[1],b[2],b[3],FZ,FZ+.11,white,.004)
+    stone=pbr('Stone','marble_01',2.2,coord='World',bump=.15,rough=.55,val=1.15,sat=.6); box('SillStone',-.14,W+.14,-.17,-.0005,-.075,-.048,stone,.005)
+    # floor socket, switch: the small things a real wall has
+    for x,z in((2.05,-.62),(-.55,-.62)):
+        box('Socket',x-.043,x+.043,-.008,0,z-.043,z+.043,white,.004); cyl('SockIn',(x,-.0085,z),.019,.004,'Y',mat('SockD','d5d1c8',.4),32)
+        for q in(-.0095,.0095): cyl('SockH',(x+q,-.0108,z),.0024,.002,'Y',mat('SockK','0a0a0a',.6),12)
+    box('Switch',2.05-.043,2.05+.043,-.008,0,.18-.043,.18+.043,white,.004); box('SwitchK',2.05-.028,2.05+.028,-.012,-.007,.18-.03,.18+.03,white,.003)
+    if furniture:
+        if sofa: place('sofa_03',(XL+.56,-2.55,FZ),90); place('throw_pillows_01',(XL+.62,-3.35,FZ+.44),100,.92)
+        place('modern_coffee_table_02',(.62,-2.75,FZ),8,.95); place('modern_arm_chair_01',(3.05,-1.12,FZ),-38); place('potted_plant_01',(2.38,-.52,FZ),40); place('potted_plant_02',(-2.05,-.50,FZ),10,.95)
+        place('modern_wooden_cabinet',(XR-.30,-3.35,FZ),-90,.92); place('side_table_01',(-1.72,-.95,FZ),4) if sofa else None
+        tv=mat('TVb','050505',.18,Coat_Weight=.5); box('TV',XR-.075,XR-.03,-4.02,-2.68,.02,.78,tv,.006); place('ceramic_vase_01',(XR-.30,-2.45,FZ+.625),20,.8); place('hanging_picture_frame_01',(3.35,-.004,.72),0,.95); place('hanging_picture_frame_03',(2.80,-.004,.62),0)
+        place('modern_ceiling_lamp_01',(.75,-2.75,CZ-1.17),0); T=(.62,-2.75,FZ+.352)
+        place('wooden_bowl_01',(T[0]-.20,T[1]+.17,T[2]),0,.9); bk=pbr('BookC','rough_linen',3,tint='6d7f8a',val=1.2); pg=mat('Page','e8e0cc',.85)
+        for i,(w_,d_,h_,a,c) in enumerate(((.24,.17,.026,14,'7f3f2e'),(.22,.155,.020,6,'2f4450'),(.19,.14,.024,22,'c9b48c'))):
+            z=T[2]+(0,.026,.046)[i]; mt=pbr(f'Bk{i}','rough_linen',3,tint=c,val=1.35)
+            for nm,o_ in (('c0',box(f'B{i}a',-w_/2,w_/2,-d_/2,d_/2,0,.003,mt,.0008)),('c1',box(f'B{i}b',-w_/2,w_/2,-d_/2,d_/2,h_-.003,h_,mt,.0008)),('sp',box(f'B{i}s',-w_/2,-w_/2+.003,-d_/2,d_/2,0,h_,mt,.0008)),('pg',box(f'B{i}p',-w_/2+.003,w_/2-.004,-d_/2+.004,d_/2-.004,.003,h_-.003,pg))): o_.location=(T[0]+.26,T[1]-.12,z); o_.rotation_euler.z=math.radians(a)
+        rug=pbr('Rug','waffle_pique_cotton',9,tint='c9bca6',bump=1.6,sheen=.3,val=1.15); r=box('Rug',-.75,2.05,-3.75,-1.72,FZ,FZ+.014,rug,.006); l=r.data.uv_layers.new(name='u')
+        for p in r.data.loops: v=r.data.vertices[p.vertex_index].co; l.data[p.index].uv=(v.x/3,v.y/3)
+        # table lamp on the side table
+        c=(-1.72,-.95,FZ+.548); ce=mat('Ceramic','384657',.2,0,Coat_Weight=.6); br=mat('LBrass','b08a55',.25,1); lathe('LampB',[(0,0),(.075,0),(.085,.02),(.10,.09),(.085,.17),(.035,.22),(.016,.25)],c,ce); lathe('LampN',[(.012,.24),(.012,.33),(0,.33)],c,br)
+        sh=pbr('Shade','rough_linen',4,tint='fff0d8',trans=.62,val=1.6,bump=.4); s_=lathe('LampS',[(.175,.27),(.125,.50)],c,sh); u=s_.data.uv_layers.new(name='UVMap')
+        for p in s_.data.loops: i=p.vertex_index; u.data[p.index].uv=((i%64)/64*3,(i//64)*.7)
+        lathe('Bulb',[(0,.33),(.02,.345),(.028,.37),(.02,.395),(0,.405)],c,emit('BulbM','ffc27a',18 if not day else 0)); LMP=point('LampP',(c[0],c[1],c[2]+.37),52 if not day else 0,'ffb468',.03)
+    rail=mat('Rod','4a4038',.35,1); cyl('Rod',(W/2,-.15,1.66),.0125,3.1,'X',rail,24)
+    for x in(W/2-1.56,W/2+1.56): cyl('Fin',(x,-.15,1.66),.024,.05,'X',rail,32,bevel=.006)
+    for x in(W/2-1.4,W/2+1.4): box('Brk',x-.008,x+.008,-.15,0,1.652,1.668,rail,.003)
+    cur=pbr('Curtain','rough_linen',3.2,tint='e6dccb',trans=.42,bump=.8,val=1.35,sheen=.15,sat=.7) if curtains else None; S={}
+    def curtain(x0,x1,side,seed,n=9):
+        amp=[1. if not day else 0.]
+        def f(u,v,t):
+            w=(1-v)**1.7; k=n*2*math.pi; ph=seed; a_=amp[0]
+            q=k*u+1.3*np.sin(5.1*u+seed*3)+.7*np.sin(2.4*(1-v)+seed+u*4); x=x0+(x1-x0)*u+.012*np.sin(k*u*2+1)*(.4+.6*(1-v)); y=-.15+(.030+.020*np.sin(7*u+seed))*np.tanh(1.7*np.sin(q))*(.6+.55*(1-v))+.006*np.sin(2*q+v*9); z=1.655-(1-v)*(1.655-FZ-.015)
+            gust=a_*(.62+.38*math.sin(t*1.25+seed)+.22*math.sin(t*2.9+seed*2)); inn=(u if side>0 else 1-u); y=y-gust*w*(.24+.68*inn)*(1+.25*np.sin(4.5*v-t*3.6+u*3))-a_*.02*w*np.sin(t*7+u*9+v*6); x=x+side*gust*w*.12*inn; z=z+gust*w*w*.12*inn; y=y-(1-min(1,a_))*.004*np.sin(t*.8+u*5)*w; return x,y,z
+        o,up=grid('Curtain'+str(seed),260,70,f,cur); return up,amp
+    if curtains: S['c1'],S['a1']=curtain(-.68,-.06,1,1.); S['c2'],S['a2']=curtain(W+.06,W+.68,-1,2.2)
+    hide('Shutter'); O('Sash_S').location.x=0
+    # light
+    if day:
+        sky('homecoming_center_rooftop',1.1,rot=200,seen=.9); s=bpy.data.lights.new('Sun','SUN'); s.energy=4.2; s.angle=.012; s.color=(1,.90,.76); o=bpy.data.objects.new('Sun',s); sc.collection.objects.link(o); o.rotation_euler=(Vector((-.55,-1.0,-.62))).to_track_quat('-Z','Y').to_euler(); area('Bounce',(1.2,-5.0,1.5),(.8,0,.2),46,'fff1de',2.6,1.6,spec=.0)
+    else:
+        sky('hotel_rooftop_balcony',.06,rot=0,tint='7f9fe0',seen=.10,sat=.6); area('Fill',(1.6,-5.2,1.6),(.8,0,.2),13,'ffd9ae',2.6,1.4,spec=.0); S['moon']=area('Moon',(W/2+.9,2.6,2.1),(W/2-.2,-1.6,-.6),130,'8fb4ff',.6)
+    pt=bpy.data.lights.new('Portal','AREA'); pt.shape='RECTANGLE'; pt.size=W; pt.size_y=H; pt.cycles.is_portal=True; po=bpy.data.objects.new('Portal',pt); sc.collection.objects.link(po); po.location=(W/2,.24,H/2); aim(po,(W/2,-1,H/2))
+    def upd(t):
+        for c_ in('c1','c2'):
+            if c_ in S: S[c_](t+1)
+    S['upd']=upd; return S

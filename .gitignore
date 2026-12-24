@@ -1,0 +1,12 @@
+assets/
+bl/
+dl/
+shots/
+out/
+preview/
+script.md
+tech_raw.blend
+__pycache__/
+.DS_Store
+*.blend1
+local/
