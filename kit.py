@@ -22,18 +22,20 @@ def start(blend='window.blend'):
     c.max_bounces=8; c.diffuse_bounces=3; c.glossy_bounces=4; c.transmission_bounces=6; c.transparent_max_bounces=24; c.caustics_reflective=False; c.caustics_refractive=False; c.sample_clamp_indirect=4; c.blur_glossy=.6; c.sampling_pattern='BLUE_NOISE' if 'BLUE_NOISE' in [i.identifier for i in c.bl_rna.properties['sampling_pattern'].enum_items] else c.sampling_pattern
     if os.environ.get('GPU'):
         p=bpy.context.preferences.addons['cycles'].preferences; p.compute_device_type='METAL'; p.get_devices(); [setattr(d,'use',True) for d in p.devices]; c.device='GPU'
+    if os.environ.get('WB'): r.engine='BLENDER_WORKBENCH'; sc.display.shading.light='STUDIO'; sc.display.shading.color_type='TEXTURE'; sc.display.shading.show_shadows=True; sc.display.shading.show_cavity=True
+    if os.environ.get('TEX'): r.use_simplify=True; c.texture_limit_render=os.environ['TEX']
     r.image_settings.file_format='JPEG'; r.image_settings.quality=96; r.use_motion_blur=False
     sc.view_settings.view_transform='AgX'; sc.view_settings.look='AgX - Medium High Contrast'
     w=bpy.data.worlds.new('W'); sc.world=w; w.use_nodes=True
-    glass(); screen(.30); alu(); return sc
+    glass('e6eeed',1.,True); screen(.30); alu(); return sc
 def alu():
     """Powder-coated aluminium: fine orange-peel, faint colour drift, worn-round edges."""
-    for n,r in (('MAT_Aluminium_Taupe',.38),('MAT_Shutter_Slat',.42)):
+    for n,r in (('MAT_Aluminium_Taupe',.33),('MAT_Shutter_Slat',.42)):
         m=bpy.data.materials.get(n)
         if not m: continue
-        nt=m.node_tree; b=bsdf(m); N=nt.nodes.new; L=nt.links.new; c=list(b.inputs['Base Color'].default_value); b.inputs['Metallic'].default_value=.35; b.inputs['Coat Weight'].default_value=.18; b.inputs['Coat Roughness'].default_value=.22
+        nt=m.node_tree; b=bsdf(m); N=nt.nodes.new; L=nt.links.new; c=list(b.inputs['Base Color'].default_value); b.inputs['Metallic'].default_value=.5; b.inputs['Coat Weight'].default_value=.22; b.inputs['Coat Roughness'].default_value=.22
         tc=N('ShaderNodeNewGeometry'); a=N('ShaderNodeTexNoise'); a.inputs['Scale'].default_value=1500; a.inputs['Detail'].default_value=2; L(tc.outputs['Position'],a.inputs['Vector']); g=N('ShaderNodeTexNoise'); g.inputs['Scale'].default_value=7; g.inputs['Detail'].default_value=7; g.inputs['Roughness'].default_value=.7; L(tc.outputs['Position'],g.inputs['Vector'])
-        mr=N('ShaderNodeMapRange'); mr.inputs[1].default_value=.3; mr.inputs[2].default_value=.7; mr.inputs[3].default_value=r-.09; mr.inputs[4].default_value=r+.12; L(g.outputs[0],mr.inputs[0]); L(mr.outputs[0],b.inputs['Roughness'])
+        mr=N('ShaderNodeMapRange'); mr.inputs[1].default_value=.3; mr.inputs[2].default_value=.7; mr.inputs[3].default_value=r-.025; mr.inputs[4].default_value=r+.03; L(g.outputs[0],mr.inputs[0]); L(mr.outputs[0],b.inputs['Roughness'])
         bv=N('ShaderNodeBevel'); bv.samples=3; bv.inputs['Radius'].default_value=.0009; bp=N('ShaderNodeBump'); bp.inputs['Strength'].default_value=.10; bp.inputs['Distance'].default_value=.0004; L(a.outputs[0],bp.inputs['Height']); L(bv.outputs[0],bp.inputs['Normal']); L(bp.outputs[0],b.inputs['Normal'])
 def world(col,s):
     b=next(n for n in sc.world.node_tree.nodes if n.type=='BACKGROUND'); b.inputs[0].default_value=lin(col); b.inputs[1].default_value=s
@@ -88,7 +90,7 @@ def lathe(name,prof,c,m,n=64):
     return mesh(name,P,F,m)
 def area(name,loc,tgt,e,col='ffffff',sx=1,sy=None,spread=180,spec=1):
     l=bpy.data.lights.new(name,'AREA'); l.specular_factor=spec; l.energy=e; l.color=lin(col)[:3]; l.shape='RECTANGLE'; l.size=sx; l.size_y=sy or sx; l.spread=math.radians(spread)
-    o=bpy.data.objects.new(name,l); sc.collection.objects.link(o); o.location=loc; aim(o,tgt); return o
+    o=bpy.data.objects.new(name,l); sc.collection.objects.link(o); o.location=loc; aim(o,tgt); o.visible_glossy=spec>.3; o.visible_camera=False; return o
 def point(name,loc,e,col,r=.05):
     l=bpy.data.lights.new(name,'POINT'); l.energy=e; l.color=lin(col)[:3]; l.shadow_soft_size=r; o=bpy.data.objects.new(name,l); sc.collection.objects.link(o); o.location=loc; return o
 def aim(o,t,roll=0): 
@@ -169,6 +171,10 @@ def mset(m,**k):
     for a,b in k.items(): m.node_tree.nodes[a].outputs[0].default_value=b
 def water(name='Water',tint='e8f6ff',rough=.03):
     m=mat(name,tint,rough,0,Transmission_Weight=1.0,IOR=1.33); m.surface_render_method='DITHERED'; m.use_raytrace_refraction=True; return m
+def film_mat(name='FilmM',tint='c9ced2',scale=60):
+    """A sheet of water lying on something: what is below shows through a little darker, the sheen moves on top."""
+    m=new(name); nt=m.node_tree; nt.nodes.clear(); N=nt.nodes.new; L=nt.links.new; o=N('ShaderNodeOutputMaterial'); mx=N('ShaderNodeMixShader'); tr=N('ShaderNodeBsdfTransparent'); tr.inputs[0].default_value=lin(tint); gl=N('ShaderNodeBsdfAnisotropic') if hasattr(bpy.types,'ShaderNodeBsdfAnisotropic') else N('ShaderNodeBsdfGlossy'); gl.inputs['Roughness'].default_value=.025
+    g=N('ShaderNodeNewGeometry'); n=N('ShaderNodeTexNoise'); n.inputs['Scale'].default_value=scale; n.inputs['Detail'].default_value=2; L(g.outputs['Position'],n.inputs['Vector']); bp=N('ShaderNodeBump'); bp.inputs['Strength'].default_value=.18; bp.inputs['Distance'].default_value=.004; L(n.outputs[0],bp.inputs['Height']); lw=N('ShaderNodeLayerWeight'); lw.inputs[0].default_value=.32; L(bp.outputs[0],lw.inputs['Normal']); L(bp.outputs[0],gl.inputs['Normal']); mr=N('ShaderNodeMapRange'); mr.inputs[3].default_value=.05; mr.inputs[4].default_value=.95; L(lw.outputs['Fresnel'],mr.inputs[0]); L(mr.outputs[0],mx.inputs[0]); L(tr.outputs[0],mx.inputs[1]); L(gl.outputs[0],mx.inputs[2]); L(mx.outputs[0],o.inputs[0]); return m
 def drops(name,n,x0,x1,z0,z1,y,r0,r1,m,seed=1,flat=.45,side=1):
     """Beads on a pane, as squashed caps with slightly irregular outlines. Returns object and an update for sliding ones."""
     rng=np.random.default_rng(seed); bm=bmesh.new(); bmesh.ops.create_icosphere(bm,subdivisions=2,radius=1); bv=np.array([v.co for v in bm.verts]); bf=[[v.index for v in f.verts] for f in bm.faces]; bm.free(); k=len(bv)
@@ -273,6 +279,9 @@ def sky(hdr,strength,rot=0,tint=None,sat=1.,seen=None,gamma=1.):
     nt=sc.world.node_tree; nt.nodes.clear(); N=nt.nodes.new; L=nt.links.new; tc=N('ShaderNodeTexCoord'); mp=N('ShaderNodeMapping'); mp.inputs['Rotation'].default_value=(0,0,math.radians(rot)); e=N('ShaderNodeTexEnvironment'); e.image=bpy.data.images.load(f'{AS}/hdri/{hdr}.hdr',check_existing=True); L(tc.outputs['Generated'],mp.inputs[0]); L(mp.outputs[0],e.inputs[0])
     h=N('ShaderNodeHueSaturation'); h.inputs['Saturation'].default_value=sat; L(e.outputs[0],h.inputs['Color']); g=N('ShaderNodeGamma'); g.inputs[1].default_value=gamma; L(h.outputs[0],g.inputs[0]); x=N('ShaderNodeMix'); x.data_type='RGBA'; x.blend_type='MULTIPLY'; x.inputs[0].default_value=1; L(g.outputs[0],x.inputs[6]); x.inputs[7].default_value=lin(tint or 'ffffff')
     b=N('ShaderNodeBackground'); b.name='Light'; b.inputs[1].default_value=strength; L(x.outputs[2],b.inputs[0]); b2=N('ShaderNodeBackground'); b2.name='Seen'; b2.inputs[1].default_value=seen if seen is not None else strength; L(x.outputs[2],b2.inputs[0]); lp=N('ShaderNodeLightPath'); mx=N('ShaderNodeMixShader'); L(lp.outputs['Is Camera Ray'],mx.inputs[0]); L(b.outputs[0],mx.inputs[1]); L(b2.outputs[0],mx.inputs[2]); o=N('ShaderNodeOutputWorld'); L(mx.outputs[0],o.inputs[0]); sc.world.cycles.sampling_method='MANUAL'; sc.world.cycles.sample_map_resolution=1024
+def skyline(hdr,u0,u1,v0,v1,y,zh,wid,strength):
+    """A strip of the panorama as a far backdrop, so no rooftop floor shows below the horizon."""
+    im=bpy.data.images.load(f'{AS}/hdri/{hdr}.hdr',check_existing=True); w,h=im.size; px=np.empty(w*h*4,np.float32); im.pixels.foreach_get(px); a=px.reshape(h,w,4)[::-1,:,:3][int(v0*h):int(v1*h):2,int(u0*w):int(u1*w):2]; a=a/(np.percentile(a,97)+1e-6); a=np.clip(a,0,1.0)**(1/2.2); i2=img('Skyline',a); H_=wid*a.shape[0]/a.shape[1]; hz=(.5-v0)/(v1-v0); m=emit('SkyM','ffffff',strength,i2); o=plane('Skyline',(.8,y,zh+H_*(hz-.5)),wid,H_,m); o.visible_diffuse=False; o.visible_shadow=False; return o
 BACK=None
 def back(dist=14): pass
 def frames_dir(name): d=os.path.join(os.environ.get('OUT',os.path.join(HERE,'shots')),name); os.makedirs(d,exist_ok=True); return d
