@@ -46,11 +46,11 @@ if shot=='07':   # the new sash goes into its track
     run('07',5.4,upd)
 if shot=='13':   # no need for six, twelve, fourteen
     L=(1.45,-1.10,FZ); C=Vector((.55,-3.1,.70)); yaw=math.degrees(math.atan2(C.x-L[0],-(C.y-L[1]))); T=tech.Tech(L,yaw); camera(50,2.4); area('KeyT',(-.3,-2.7,1.5),(1.45,-1.1,.7),20,'fff0dc',1.,spec=.6)
-    TT=(3.0,4.1,5.2)
+    TT=(2.85,3.63,4.42)
     def upd(t):
-        weather(t); T.relax(t); cam=v3((.52,-3.20,.70),(.66,-2.95,.72),eio(-1,8,t)); n=sum(t>x-.10 for x in TT); pop=max([math.exp(-((t-x)/.13)**2) for x in TT]); T.head(cam,yaw=2*noise(t,1)+7*(ss(.4,.7,t)*(1-ss(.7,1.1,t))-ss(.8,1.1,t)*(1-ss(1.2,1.6,t))),pitch=1.5*noise(t,2)+3*pop,roll=2*noise(t*.7,3)); g=ss(2.2,2.9,t)*(1-ss(6.4,7.1,t)); w=ss(.3,.8,t)*(1-ss(1.7,2.4,t))
+        weather(t); T.relax(t); cam=v3((.52,-3.20,.70),(.66,-2.95,.72),eio(-1,8,t)); n=sum(t>x-.10 for x in TT); pop=max([math.exp(-((t-x)/.13)**2) for x in TT]); T.head(cam,yaw=2*noise(t,1)+7*(ss(.8,1.1,t)*(1-ss(1.1,1.5,t))-ss(1.2,1.5,t)*(1-ss(1.6,2.0,t))),pitch=1.5*noise(t,2)+3*pop,roll=2*noise(t*.7,3)); g=ss(1.9,2.6,t)*(1-ss(6.0,6.8,t)); w=ss(.5,1.0,t)*(1-ss(1.6,2.2,t))
         p=T.world((-.28,.02,.90)).lerp(T.world((-.25,-.33,1.10)),w).lerp(T.world((-.235,-.34-.025*pop,1.37+.02*pop)),g); f=T.vec((-.06,-.18,-1)).lerp(T.vec((-.4,-.8,.2)),w).lerp(T.vec((.04,-.06,1)),g); pl=T.vec((1,.1,0)).lerp(T.vec((.1,-.2,1)),w).lerp(T.vec((.12,-1,0)),g); T.arm('R',p,T.world((-.62,.05,1.0)),palm=pl,fingers=f)
-        u=lambda x:ss(x-.22,x,t); T.curl('R',[g*.9,g*(.95-.95*u(TT[0])),g*(.95-.95*u(TT[1])),g*(.95-.95*u(TT[2])),g*.95]); talk(T,t,brow=.35*pop+.25*ss(.2,.6,t)*(1-ss(1.6,2.2,t)),smile=.18+.22*ss(5.8,6.6,t)); look(cam,v3(T.world((-.06,0,1.46)),T.world((-.06,0,1.50)),eio(-1,8,t)),T.world((0,-.1,1.72)))
+        u=lambda x:ss(x-.22,x,t); T.curl('R',[g*.9,g*(.95-.95*u(TT[0])),g*(.95-.95*u(TT[1])),g*(.95-.95*u(TT[2])),g*.95]); talk(T,t,brow=.35*pop+.25*ss(.2,.6,t)*(1-ss(1.6,2.2,t)),smile=.18+.22*ss(5.4,6.2,t)); look(cam,v3(T.world((-.06,0,1.46)),T.world((-.06,0,1.50)),eio(-1,8,t)),T.world((0,-.1,1.72)))
     tech.only(T,D_('KeyT'))
     run('13',7.2,upd)
 if shot=='14':   # a thumb along the mitre
