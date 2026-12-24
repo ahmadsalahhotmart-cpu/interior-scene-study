@@ -76,7 +76,7 @@ if shot=='10':   # the bead goes on where frame meets marble
     def upd(t):
         S['upd'](t); bo.data.vertices.foreach_set('co',bead(t).ravel()); bo.data.update(); h=head(t); tip=Vector((h,-.0155,-.0445)); G.location=tip; T.loc.x=.80+(h-.74)*.9; T.rig.location.x=T.loc.x; T.relax(t); T.turn('spine03',(1,0,0),16); T.turn('spine02',(1,0,0),10); T.head(tip)
         sd=d.cross(Vector((0,0,1))).normalized(); up=sd.cross(d).normalized()   # hand wraps the cartridge from above
-        c=tip+d*.165; T.arm('R',c+up*.052+sd*.075-d*.0,(1.75,-.95,-.05),palm=-up*.9-sd*.45,fingers=-sd*.85-up*.35-d*.25); T.curl('R',(.30,.42,.46,.50,.54)); T.arm('L',tip+d*.40-up*.02-sd*.06,(.45,-1.0,-.1),palm=sd*.9+up*.2,fingers=(up*.2-d*.9)); T.curl('L',.62); T.face(t)
+        T.arm('R',tip+d*.262+up*.060-sd*.004,(1.45,-.95,.40),palm=-up*1.,fingers=-d*.93-up*.16+sd*.10); T.curl('R',(.55,.26,.34,.40,.46)); T.arm('L',tip+d*.40-up*.02-sd*.06,(.45,-1.0,-.1),palm=sd*.9+up*.2,fingers=(up*.2-d*.9)); T.curl('L',.62); T.face(t)
         k=eio(-1,5.6,t); c_=.74+.5*(h-.74); look((c_-.30+.04*k,-.34,.13-.02*k),(c_+.055,-.05,.012),(h-.010,-.014,-.047))
     run('10',4.8,upd)
 if shot=='16':   # same flat, same storm, nothing moves
@@ -87,6 +87,6 @@ if shot=='16':   # same flat, same storm, nothing moves
     def upd(t):
         S['upd'](t); dr(t); rn(t); fl(t); T.relax(t); k=ss(.8,1.9,t); cam=v3((.42,-3.92,-.20),(.58,-4.35,.10),eio(-1,8,t)); T.head(v3((.6,.6,.9),cam,k),yaw=1.5*math.sin(t*1.3)); T.face(t,smile=.22+.35*ss(1.8,2.8,t))
         for x,s in(('R',-1),('L',1)): T.arm(x,T.world((-.07*s,-.235-.045*(s>0),1.20+.03*s)),T.world((.45*s,-.02,1.02)),palm=T.vec((0,1,0)),fingers=T.vec((-s,.10,.10))); T.curl(x,(.2,.2,.24,.28,.3))
-        look(cam,v3((.98,-.6,.18),(1.0,-.6,.34),eio(-1,8,t)),v3((.52,-3.05,-.5),(1.9,-1.0,.6),ss(.7,1.9,t)))
+        look(cam,v3((.98,-.6,.18),(1.0,-.6,.34),eio(-1,8,t)),Vector((1.8,-1.1,.6)))
         CAMf=ss(5.2,6.6,t); kit.CAM.data.dof.focus_distance=lerp(kit.CAM.data.dof.focus_distance,.45,CAMf); 
     run('16',9.0,upd)

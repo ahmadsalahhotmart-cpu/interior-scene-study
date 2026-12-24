@@ -62,7 +62,7 @@ class Tech:
         """Turn neck and head towards a world point, then add small angles."""
         if target is not None:
             L=(Matrix.Translation(s.loc)@Matrix.Rotation(math.radians(s.rot),4,'Z')).inverted()@Vector(target); d=L-Vector((0,-.10,1.745)); yaw+=math.degrees(math.atan2(d.x,-d.y))*amount; pitch+=-math.degrees(math.atan2(d.z,math.hypot(d.x,d.y)))*amount
-        yaw=max(-75,min(75,yaw))
+        yaw=max(-68,min(68,yaw)); pitch=24*math.tanh(pitch/24)
         for n,k in(('neck01',.22),('neck02',.2),('neck03',.13),('head',.45)): s.turn(n,(1,0,0),pitch*k); s.turn(n,(0,1,0),roll*k); s.turn(n,(0,0,1),yaw*k)
     def face(s,t,open_=0,wide=0,rnd=0,smile=.18,brow=0,squint=.16,gx=0,gy=0,seed=0):
         """Speech is three numbers (jaw, spread, round); blinks and small brow life are added here."""
