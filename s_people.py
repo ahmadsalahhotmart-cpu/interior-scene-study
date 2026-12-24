@@ -11,7 +11,7 @@ def talk(T,t,**k): o,w,r=speech(MK,t); T.face(t,open_=o,wide=w,rnd=r,**k)
 def noise(t,s): return math.sin(t*1.9+s)*.5+math.sin(t*3.1+s*2.3)*.3+math.sin(t*.8+s*.7)*.5
 if shot in('03','04'):
     L=(1.62,-1.02,FZ); C3=Vector((.62,-3.45,.60)); yaw=math.degrees(math.atan2(C3.x-L[0],-(C3.y-L[1]))); T=tech.Tech(L,yaw)
-    key=area('KeyT',(.2,-2.6,1.55),(1.62,-1.02,.75),42 if shot=='03' else 30,'ffe2c4',.9,.7,spec=.6); area('RimT',(2.7,-.45,1.5),(1.62,-1.02,.8),26,'9dbcff',.35,.9)
+    key=area('KeyT',(.2,-2.6,1.55),(1.62,-1.02,.75),48 if shot=='03' else 40,'ffe9d2',.9,.7,spec=.8); area('RimT',(2.7,-.45,1.5),(1.62,-1.02,.8),26,'9dbcff',.35,.9)
 if shot=='03':
     camera(35,2.4)
     def upd(t):

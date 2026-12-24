@@ -64,7 +64,7 @@ if shot=='06':   # an ordinary section, badly joined
         for o,q,p,r,j in DR:
             u=((t+p)%1.8)/1.8; gr=min(1,u*3); f=max(0,u-.35); z=max(tf+.002,q-f**2*.9*q*8-(f>.45)*(f-.45)*.35); o.scale=(r*gr,r*gr*.7,r*gr*1.25); o.location=(q+j-.001,-.0014,z)
         k=eio(-1,7.4,t); look(v3((.26,-.60,.26),(.17,-.46,.17),k),v3((.11,.02,.06),(.055,.0,.035),k),(.03,0,.03))
-    run('06',6.8,upd)
+    run('06',6.8,upd,{'joint':(.012,-.002,.018)})
 if shot=='08':   # the good section, turned slowly
     hide(*NOSHUT); section(.62); shorten(1.12); low(.42); O('Sash_S').location.x=0; lights((.85,.08,.16),.7,1.,1.3); apt.table_set((.87,.05,-.003),-12,'day'); camera(50,2.8); air=airmat('Air','a9d4ff',1.5,.5,.75); rng=np.random.default_rng(4); P=[]
     for i in range(70):
@@ -80,7 +80,8 @@ if shot=='09':   # tape, glass, rubber
         k=cl((t-.0)/2.4); x=.9795+.42*u; edge=.984+.075*k+.42*k**5; d=np.clip(edge-x,0,1); R=.016; an=np.minimum(d/R,math.pi*1.15); over=np.clip(d-R*math.pi*1.15,0,1); return np.where(d>0,edge+R*np.sin(an)*(-1)+over*.96,x),y0+.0097+.0181*v,.0984+np.where(d>0,R*(1-np.cos(an))+over*.20,0)
     _,lf=grid('Liner',140,3,liner,ln); g1=shift([gi],(0,-.012,.075)); g2=shift([go],(0,.012,.075)); g3=shift(gl,(0,0,.17))
     def upd(t): lf(t); g3(1-eo(2.0,3.4,t)); g1(1-eo(3.0,4.0,t,4)); g2(1-eo(3.2,4.2,t,4)); k=eio(-1,6.0,t); look(v3((.70,-.22,.27),(.735,-.17,.205),k),v3((1.0,.034,.115),(.995,.034,.103),k),(.981,.034,.100))
-    run('09',5.2,upd)
+    _z=lambda o:sum((o.matrix_world@Vector(c)).z for c in o.bound_box)/8
+    run('09',5.2,upd,{'tape':(.981,.034,.098),'rub':lambda t:(.980,.047,_z(go))})
 if shot=='12':   # block and brushes under the sash
     hide(*NOSHUT); hide('Sash_L','Sash_S'); section(.98); shorten(1.42); low(.34); lights((1.02,.03,.07),.32,.9,1.4); area('Under',(.80,-.10,-.0),(1.02,.03,.06),1.4,'ffdcb4',.08); apt.table_set((1.18,.05,-.003),-20,'day'); camera(90,3.2); lift=shift([O('Sash_R')],(0,0,.075)); rng=np.random.default_rng(3); V=[];F=[]
     for y in(.0262,.0478):
@@ -88,4 +89,4 @@ if shot=='12':   # block and brushes under the sash
     bo=mesh('Bristles',V,F,mat('Bristle','8f939c',.6,Sheen_Weight=.5),False); ru=mat('Block','17181b',.46,0,Coat_Weight=.15); B=[bo,box('BlockA',.982,1.010,.0215,.0525,.0428,.076,ru,.0016,3),box('BlockB',.982,1.018,.0215,.0318,.0235,.034,ru,.0012,3),box('BlockC',.982,1.018,.0425,.0525,.0235,.034,ru,.0012,3)]
     [setattr(o,'parent',O('Sash_R')) for o in B]
     def upd(t): lift(1-eio(1.6,3.3,t)); k=eio(-1,5.6,t); look(v3((.74,-.17,.075),(.76,-.17,.115),k),v3((1.0,.036,.094),(1.0,.036,.052),ss(1.5,3.4,t)),(.983,.034,lerp(.105,.034,eio(1.6,3.3,t))))
-    run('12',4.8,upd)
+    run('12',4.8,upd,{'foot':lambda t:tuple(B[3].matrix_world@Vector((.982,.0475,.028))),'brush':lambda t:tuple(bo.matrix_world@Vector((1.05,.0262,.030)))})

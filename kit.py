@@ -24,6 +24,8 @@ def start(blend='window.blend'):
         p=bpy.context.preferences.addons['cycles'].preferences; p.compute_device_type='METAL'; p.get_devices(); [setattr(d,'use',True) for d in p.devices]; c.device='GPU'
     if os.environ.get('WB'): r.engine='BLENDER_WORKBENCH'; sc.display.shading.light='STUDIO'; sc.display.shading.color_type='TEXTURE'; sc.display.shading.show_shadows=True; sc.display.shading.show_cavity=True
     if os.environ.get('TEX'): r.use_simplify=True; c.texture_limit_render=os.environ['TEX']
+    if os.environ.get('LEAN'): c.max_bounces=5; c.diffuse_bounces=2; c.glossy_bounces=3; c.transmission_bounces=4; c.transparent_max_bounces=16; c.denoising_prefilter='FAST'; c.adaptive_min_samples=8; c.use_light_tree=True
+    _=os.environ.get('MB')
     r.image_settings.file_format='JPEG'; r.image_settings.quality=96; r.use_motion_blur=False
     sc.view_settings.view_transform='AgX'; sc.view_settings.look='AgX - Medium High Contrast'
     w=bpy.data.worlds.new('W'); sc.world=w; w.use_nodes=True
@@ -298,11 +300,17 @@ def run(name,dur,upd,anchors=None):
                 if rs!='0': sc.eevee.ray_tracing_options.resolution_scale=rs
                 tu=time.time(); upd(2.0); bpy.context.view_layer.update(); t0=time.time(); sc.render.filepath=os.path.join(d,f'b_{spp}_{rs}.jpg'); bpy.ops.render.render(write_still=True); print('STILL bench',spp,rs,'upd',round(t0-tu,2),'render',round(time.time()-t0,2),flush=True)
             return
+        if os.environ.get('BORDER'): q=[float(v) for v in os.environ['BORDER'].split(',')]; sc.render.use_border=sc.render.use_crop_to_border=True; sc.render.border_min_x,sc.render.border_max_x,sc.render.border_min_y,sc.render.border_max_y=q
         for t in a[a.index('--still')+1].split(','):
             t=float(t); upd(t); sc.render.filepath=os.path.join(d,f'still_{t:05.2f}.jpg'); t0=time.time(); bpy.ops.render.render(write_still=True); print('STILL',name,t,round(time.time()-t0,1),flush=True)
             if anchors: print({k:project(v(t) if callable(v) else v) for k,v in anchors.items()},flush=True)
         return
-    out=[]; t0=time.time()
+    if os.environ.get('ANCH'):
+        o=[]
+        for f in range(n): upd(f/FPS); bpy.context.view_layer.update(); o.append({q:project(v(f/FPS) if callable(v) else v) for q,v in (anchors or {}).items()})
+        json.dump(o,open(os.path.join(d,'anchors.json'),'w')); print('ANCH',name,len(o),o[len(o)//2],flush=True); return
+    if os.environ.get('RES'): sc.render.resolution_percentage=int(float(os.environ['RES'])*100)
+    anchors=None; out=[]; t0=time.time()
     a0=int(os.environ.get('F0','0')); b0=min(n,int(os.environ.get('F1',str(n))))
     for f in range(a0,b0):
         p=os.path.join(d,f'{f:04d}.jpg'); t=f/FPS

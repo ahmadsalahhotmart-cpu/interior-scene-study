@@ -8,6 +8,7 @@ on:
       spp: {description: samples, default: '64'}
       noise: {description: adaptive threshold, default: '.03'}
       scale: {description: still scale, default: '.5'}
+      res: {description: frame scale, default: '1'}
       tag: {description: release that receives frames, default: ''}
 permissions: {contents: write}
 jobs:
@@ -18,7 +19,7 @@ jobs:
       fail-fast: false
       max-parallel: 20
       matrix: {job: "${{ fromJSON(inputs.jobs) }}"}
-    env: {SPP: "${{ inputs.spp }}", NOISE: "${{ inputs.noise }}", SCALE: "${{ inputs.scale }}", OUT: "${{ github.workspace }}/out", F0: "${{ matrix.job.f0 }}", F1: "${{ matrix.job.f1 }}"}
+    env: {SPP: "${{ inputs.spp }}", NOISE: "${{ inputs.noise }}", SCALE: "${{ inputs.scale }}", RES: "${{ inputs.res }}", LEAN: "1", OUT: "${{ github.workspace }}/out", F0: "${{ matrix.job.f0 }}", F1: "${{ matrix.job.f1 }}"}
     steps:
       - uses: actions/checkout@v4
       - {id: b, uses: actions/cache@v4, with: {path: ~/blender, key: blender-5.3.0}}
@@ -26,13 +27,19 @@ jobs:
         run: mkdir -p ~/blender && curl -sSfL https://download.blender.org/release/Blender5.3/blender-5.3.0-linux-x64.tar.xz | tar xJ -C ~/blender --strip-components 1
       - {id: a, uses: actions/cache@v4, with: {path: assets, key: "assets-${{ hashFiles('assets.py') }}"}}
       - run: python3 assets.py assets
-      - run: sudo apt-get update -qq && sudo apt-get install -y -qq libxi6 libxxf86vm1 libxfixes3 libxrender1 libgl1 libegl1 libxkbcommon0 libsm6 libice6 >/dev/null
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq libxi6 libxxf86vm1 libxfixes3 libxrender1 libgl1 libegl1 libxkbcommon0 libsm6 libice6 ffmpeg >/dev/null
       - name: render
         env: {S: "${{ matrix.job.s }}", A: "${{ matrix.job.a }}"}
         run: |
           [ -z "$F0" ] && unset F0; [ -z "$F1" ] && unset F1
           set -- $S; f=$1; shift; mkdir -p out
           ~/blender/blender -b -P "$f" -- "$@" $A 2>&1 | grep -E "STILL|FRAME|DONE|RT|Error|error|line |Traceback" ; ls -R out | tail -5; [ -n "$(find out -name '*.jpg')" ]
+      - name: pack
+        if: always() && matrix.job.f1
+        env: {S: "${{ matrix.job.s }}"}
+        run: |
+          set -- $S; cd "out/$2"; rm -f *.tmp.jpg; ls | wc -l
+          ffmpeg -v error -y -framerate 25 -start_number "$F0" -i %04d.jpg -c:v libx264 -preset medium -crf 11 -pix_fmt yuv444p "../$2_$(printf %04d "$F0").mp4"; cd ..; rm -r "$2"
       - if: always() && inputs.tag == ''
         uses: actions/upload-artifact@v4
         with: {name: "s-${{ strategy.job-index }}", path: out, retention-days: 3}

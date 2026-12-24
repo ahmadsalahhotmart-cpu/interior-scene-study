@@ -62,7 +62,7 @@ if shot=='11':   # outside in the rain, a warm room behind the glass
     def upd(t):
         for i,o in enumerate(ws): o.data.vertices.foreach_set('co',stream(i,t+.6).ravel()); o.data.update()
         so.data.vertices.foreach_set('co',spl(t+.6).ravel()); so.data.update(); fm(t); pl(t); rn(t); dr(t); k=eio(-1,5.6,t); look(v3((-.14,.98,.30),(.04,.90,.17),k),v3((.74,.20,.02),(.76,.20,-.01),k),(.45,.21,.0))
-    run('11',4.2,upd)
+    run('11',4.2,upd,{'drain':(xs[1],.205,.012)})
 if shot=='10':   # the bead goes on where frame meets marble
     import tech
     S=apt.build('day',curtains=False); area('KeyT',(-.2,-1.1,.8),(.8,0,-.03),7,'fff0dc',.5,spec=.8); area('Bd',(1.3,-.55,.18),(.8,0,-.04),2.2,'dfe8ff',.4,.06); camera(36,3.2); sil=mat('Silicone','f4f2ec',.22,0,Subsurface_Weight=.25,Coat_Weight=.5); X0,X1=.25,1.12; seg=14; n=520; aa=np.linspace(0,2*math.pi,seg,endpoint=False); u=np.linspace(0,1,n); F=[(i*seg+j,i*seg+(j+1)%seg,(i+1)*seg+(j+1)%seg,(i+1)*seg+j) for i in range(n-1) for j in range(seg)]
