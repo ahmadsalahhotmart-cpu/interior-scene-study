@@ -13,6 +13,17 @@ def rugmat():
         return n.outputs[0]
     dx=M('SUBTRACT',1.40,M('ABSOLUTE',M('SUBTRACT',s.outputs[0],.65))); dy=M('SUBTRACT',1.015,M('ABSOLUTE',M('ADD',s.outputs[1],2.735))); d=M('MINIMUM',dx,dy); band=M('MULTIPLY',M('GREATER_THAN',d,.10),M('LESS_THAN',d,.16)); band2=M('MULTIPLY',M('GREATER_THAN',d,.18),M('LESS_THAN',d,.19)); k=M('ADD',M('ABSOLUTE',M('SUBTRACT',M('FRACT',M('MULTIPLY',s.outputs[0],5.)),.5)),M('ABSOLUTE',M('SUBTRACT',M('FRACT',M('MULTIPLY',s.outputs[1],5.)),.5))); dia=M('MULTIPLY',M('MULTIPLY',M('LESS_THAN',M('ABSOLUTE',M('SUBTRACT',k,.5)),.035),M('GREATER_THAN',d,.22)),.55); f=M('MINIMUM',M('ADD',M('ADD',band,band2),dia),.85)
     x=N('ShaderNodeMix'); x.data_type='RGBA'; L(f,x.inputs[0]); L(src,x.inputs[6]); x.inputs[7].default_value=lin('4c5664'); L(x.outputs[2],b.inputs['Base Color']); return m
+def dunes():
+    """Own artwork for the poster frame: layered dunes under a pale sun."""
+    w,h=1400,788; x=np.linspace(0,1,w)[None]; y=np.linspace(0,1,h)[:,None]; r=np.random.default_rng(4); c=np.ones((h,w,3))*np.array([.80,.70,.56]); a=lambda m:np.clip(m*h/3,0,1)[...,None]
+    d=.10-np.hypot((x-.44)*w/h,y-.74); m=a(d); c=c*(1-m)+np.array([.90,.84,.72])*m
+    for b,amp,f,p,col in((.60,.050,1.3,.4,(.64,.44,.30)),(.46,.070,1.7,2.1,(.50,.27,.17)),(.31,.060,2.2,.9,(.25,.20,.20)),(.16,.050,1.5,3.6,(.10,.14,.20))): m=a(b+amp*np.sin(6.283*f*x+p)+.4*amp*np.sin(6.283*2.3*f*x+2*p)-y); c=c*(1-m)+np.array(col)*m
+    c=np.clip(c+r.normal(0,.018,(h,w,1)),0,1); px=np.concatenate([c,np.ones((h,w,1))],2).astype(np.float32); n=bpy.data.images.new('Dunes',w,h); n.pixels.foreach_set(px.ravel()); n.update(); n.pack()
+    for m in bpy.data.materials:
+        for q in(m.node_tree.nodes if m.node_tree else ()):
+            if q.type=='TEX_IMAGE' and q.image and 'frame_01_artwork_diff' in q.image.name: q.image=n
+            elif q.type=='TEX_IMAGE' and q.image and 'frame_01_artwork' in q.image.name: [m.node_tree.links.remove(l) for l in list(q.outputs[0].links)]
+
 def build(mode='storm',curtains=True,furniture=True,sofa=True,dining=False,gust=None):
     kit.sc.cycles.seed=0; sc=kit.sc; day=mode!='storm'
     wall=pbr('Wall','painted_plaster_wall',.55,tint='e9e0d2' if day else 'd8cdbd',coord='World',bump=.45,sat=.25,val=1.7,ao=.3,spec=.3); white=mat('Trim','e9e5dd',.42); ceil=mat('Ceil','ece8e0',.9)
@@ -33,7 +44,7 @@ def build(mode='storm',curtains=True,furniture=True,sofa=True,dining=False,gust=
         if sofa: place('sofa_03',(XL+.56,-2.55,FZ),90); place('throw_pillows_01',(XL+.62,-3.35,FZ+.44),100,.92)
         (place('modern_coffee_table_02',(.62,-2.75,FZ),8,.95) if not dining else place('dining_table',(RT[0],RT[1],FZ),0,pick=['dining_table'])); (None if dining else place('modern_arm_chair_01',(3.05,-1.12,FZ),-38)); place('potted_plant_01',(2.38,-.52,FZ),40); place('potted_plant_02',(-2.05,-.50,FZ),10,.95)
         place('modern_wooden_cabinet',(XR-.30,-3.35,FZ),-90,.92); place('side_table_01',(-1.72,-.95,FZ),4) if sofa else None
-        tv=mat('TVb','050505',.18,Coat_Weight=.5); box('TV',XR-.075,XR-.03,-4.02,-2.68,.02,.78,tv,.006); place('ceramic_vase_01',(XR-.30,-2.45,FZ+.625),20,.8); place('hanging_picture_frame_01',(3.35,-.004,.72),0,.95); place('hanging_picture_frame_03',(2.80,-.004,.62),0)
+        tv=mat('TVb','050505',.18,Coat_Weight=.5); box('TV',XR-.075,XR-.03,-4.02,-2.68,.02,.78,tv,.006); place('ceramic_vase_01',(XR-.30,-2.45,FZ+.625),20,.8); place('hanging_picture_frame_01',(3.35,-.004,.72),0,.95); dunes(); place('hanging_picture_frame_03',(2.80,-.004,.62),0)
         place('modern_ceiling_lamp_01',(.75,-2.75,CZ-1.17),0); T=(.62,-2.75,FZ+.352)
         if dining:
             for x,y,r_ in((.35,-3.55,176),(1.45,-3.5,186),(.40,-1.78,-8)): place('dining_chair_02',(x,y,FZ),r_)

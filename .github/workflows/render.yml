@@ -28,6 +28,8 @@ jobs:
       - {id: a, uses: actions/cache@v4, with: {path: assets, key: "assets-${{ hashFiles('assets.py') }}"}}
       - run: python3 assets.py assets
       - run: sudo apt-get update -qq && sudo apt-get install -y -qq libxi6 libxxf86vm1 libxfixes3 libxrender1 libgl1 libegl1 libxkbcommon0 libsm6 libice6 ffmpeg >/dev/null
+      - env: {K: "${{ secrets.ASSET_KEY }}"}
+        run: openssl enc -d -aes-256-cbc -pbkdf2 -iter 600000 -pass env:K -in tech.enc | zstd -d -q -o tech.blend && ls -la tech.blend
       - name: render
         env: {S: "${{ matrix.job.s }}", A: "${{ matrix.job.a }}"}
         run: |

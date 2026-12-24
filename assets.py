@@ -4,7 +4,7 @@ D=sys.argv[1] if len(sys.argv)>1 else 'assets'
 MODELS="""sofa_03 modern_arm_chair_01 modern_coffee_table_02 throw_pillows_01 potted_plant_01 potted_plant_02 modern_wooden_cabinet
 television_02 desk_lamp_arm_01 modern_ceiling_lamp_01 decorative_book_set_01 hanging_picture_frame_01 hanging_picture_frame_03
 ceramic_vase_01 wooden_bowl_01 side_table_01 Drill_01 metal_toolbox screwdriver wooden_ladder_02 dining_table dining_chair_02""".split()
-TEX="herringbone_parquet painted_plaster_wall rough_linen waffle_pique_cotton marble_01 cotton_jersey denim_fabric_04 interior_tiles".split()
+TEX="herringbone_parquet painted_plaster_wall rough_linen waffle_pique_cotton marble_01 cotton_jersey denim_fabric_04 interior_tiles brown_leather stretch_poplin caban".split()
 HDRI={'hotel_rooftop_balcony':'4k','homecoming_center_rooftop':'4k'}
 H={'User-Agent':'film-assets/1.0'}
 def get(url,p,size=None):

@@ -43,8 +43,9 @@ class Tech:
         side=(B['finger2-1.'+x].head_local-B['finger5-1.'+x].head_local).normalized()
         for i in range(1,5):
             for j,a in((1,72),(2,88),(3,55)): s.turn(f'finger{i+1}-{j}.{x}',side,-a*c[i]*(1 if x=='L' else 1)*s.cs[x])
-        w=B['wrist.'+x]; f0=(B['finger3-1.'+x].tail_local-w.head_local).normalized()
-        for j,a in((1,18),(2,38),(3,42)): s.turn(f'finger1-{j}.{x}',f0,a*c[0]*s.cs[x]*(-1 if x=='L' else 1)); 
+        w=B['wrist.'+x]; f0=(B['finger3-1.'+x].tail_local-w.head_local).normalized(); n0=f0.cross(side).normalized()*(-1 if x=='R' else 1); goal=B['finger4-1.'+x].head_local+n0*.030-f0*.012
+        for j,a in((1,34),(2,30),(3,44)):
+            q=B[f'finger1-{j}.{x}']; d=(q.tail_local-q.head_local).normalized(); ax=d.cross((goal-q.head_local).normalized()); s.turn(f'finger1-{j}.{x}',ax.normalized(),a*c[0])
     cs={'L':1,'R':-1}
     def key(s,**k):
         for n,v in k.items():
@@ -53,9 +54,9 @@ class Tech:
     def relax(s,t=0,seed=0):
         """Standing at ease: arms down, weight shifting, breathing."""
         s.reset(); b=math.sin(t*1.6+seed); w=math.sin(t*.55+seed*2); s.turn('spine02',(1,0,0),1.0*b); s.turn('spine04',(0,1,0),1.2*w); s.turn('clavicle.L',(0,1,0),5-1.0*b); s.turn('clavicle.R',(0,1,0),-5+1.0*b)
-        for x,k in(('L',1),('R',-1)): s.turn('upperleg01.'+x,(0,1,0),5.5*k); s.turn('foot.'+x,(0,1,0),-5.5*k); s.turn('upperleg01.'+x,(0,0,1),4*k)
+        for x,k in(('L',1),('R',-1)): s.turn('upperleg01.'+x,(0,0,1),9*k); s.turn('upperleg01.'+x,(0,1,0),-3.4*k); s.turn('foot.'+x,(0,1,0),3.4*k)
         for x,k in(('L',1),('R',-1)):
-            h=s.world((.29*k+.006*w,.02-.004*b,.90)); s.arm(x,h,s.world((.55*k,.55,1.1)),palm=s.vec((-k,.10,0)),fingers=s.vec((.06*k,-.18,-1))); s.curl(x,(.12,.10,.15,.19,.24))
+            h=s.world((.262*k+.006*w,-.02-.004*b,.905)); s.arm(x,h,s.world((.55*k,.55,1.1)),palm=s.vec((-k,.10,0)),fingers=s.vec((.06*k,-.18,-1))); s.curl(x,(.12,.10,.15,.19,.24))
     def vec(s,v): return Matrix.Rotation(math.radians(s.rot),3,'Z')@Vector(v)
     def head(s,target=None,yaw=0,pitch=0,roll=0,amount=1.):
         """Turn neck and head towards a world point, then add small angles."""
@@ -63,10 +64,10 @@ class Tech:
             L=(Matrix.Translation(s.loc)@Matrix.Rotation(math.radians(s.rot),4,'Z')).inverted()@Vector(target); d=L-Vector((0,-.10,1.745)); yaw+=math.degrees(math.atan2(d.x,-d.y))*amount; pitch+=-math.degrees(math.atan2(d.z,math.hypot(d.x,d.y)))*amount
         yaw=max(-75,min(75,yaw))
         for n,k in(('neck01',.22),('neck02',.2),('neck03',.13),('head',.45)): s.turn(n,(1,0,0),pitch*k); s.turn(n,(0,1,0),roll*k); s.turn(n,(0,0,1),yaw*k)
-    def face(s,t,open_=0,wide=0,rnd=0,smile=.18,brow=0,squint=.04,gx=0,gy=0,seed=0):
+    def face(s,t,open_=0,wide=0,rnd=0,smile=.18,brow=0,squint=.16,gx=0,gy=0,seed=0):
         """Speech is three numbers (jaw, spread, round); blinks and small brow life are added here."""
         rng=np.random.default_rng(int(seed)+7); bt=np.cumsum(rng.uniform(1.6,4.2,60)); b=max([0]+[max(0,1-abs(t-x)/.075) for x in bt if abs(t-x)<.1]); b=min(1,b*1.25); lo=.02+.012*math.sin(t*2.1+seed)
-        s.key(eyeBlinkLeft=b,eyeBlinkRight=b,jawOpen=.62*open_,mouthStretchLeft=.30*wide,mouthStretchRight=.30*wide,mouthSmileLeft=smile+.20*wide,mouthSmileRight=smile*.92+.20*wide,mouthPucker=.70*rnd,mouthFunnel=.45*rnd,mouthLowerDownLeft=.45*open_+.2*wide,mouthLowerDownRight=.45*open_+.2*wide,mouthUpperUpLeft=.22*open_+.12*wide,mouthUpperUpRight=.22*open_+.12*wide,browInnerUp=cl(brow)+lo,browOuterUpLeft=.7*cl(brow)+lo,browOuterUpRight=.55*cl(brow)+lo,browDownLeft=cl(-brow),browDownRight=cl(-brow),eyeSquintLeft=squint+.25*smile,eyeSquintRight=squint+.25*smile,cheekSquintLeft=.5*smile,cheekSquintRight=.5*smile,mouthClose=0,
+        s.key(eyeWideLeft=0,eyeWideRight=0,eyeBlinkLeft=b,eyeBlinkRight=b,jawOpen=.44*open_,mouthStretchLeft=.30*wide,mouthStretchRight=.30*wide,mouthSmileLeft=smile+.20*wide,mouthSmileRight=smile*.92+.20*wide,mouthPucker=.62*rnd,mouthFunnel=.40*rnd,mouthLowerDownLeft=.45*open_+.2*wide,mouthLowerDownRight=.45*open_+.2*wide,mouthUpperUpLeft=.22*open_+.12*wide,mouthUpperUpRight=.22*open_+.12*wide,browInnerUp=.15*cl(brow)+lo,browOuterUpLeft=.75*cl(brow)+lo,browOuterUpRight=.6*cl(brow)+lo,browDownLeft=cl(.04-.4*brow),browDownRight=cl(.02-.4*brow),eyeSquintLeft=squint+.25*smile,eyeSquintRight=squint+.25*smile,cheekSquintLeft=.5*smile,cheekSquintRight=.5*smile,mouthClose=0,
               eyeLookOutLeft=max(0,gx),eyeLookInRight=max(0,gx),eyeLookInLeft=max(0,-gx),eyeLookOutRight=max(0,-gx),eyeLookUpLeft=max(0,gy),eyeLookUpRight=max(0,gy),eyeLookDownLeft=max(0,-gy),eyeLookDownRight=max(0,-gy))
 def only(tech,*lights):
     """Portrait lights touch the man alone: no squares in the window, no wash on the wall."""

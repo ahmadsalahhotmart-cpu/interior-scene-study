@@ -72,9 +72,9 @@ if shot=='10':   # the bead goes on where frame meets marble
     P=[lathe('N',[(0,0),(.0032,0),(.0044,.004),(.0098,.075),(.0135,.078),(.0135,.086)],(0,0,0),noz,48),lathe('C',[(.0135,.086),(.019,.088),(.019,.10),(.0235,.101),(.0245,.105),(.0245,.32),(0,.32)],(0,0,0),tb,64),lathe('B',[(.0247,.135),(.0247,.215)],(0,0,0),red,64),lathe('Cr',[(.0265,.10),(.0275,.10),(.0275,.112),(.0265,.112)],(0,0,0),st,64),lathe('Cr2',[(0,.322),(.0275,.322),(.0275,.336),(0,.336)],(0,0,0),st,64),cyl('Rodg',(0,0,.44),.004,.26,'Z',st,16)]
     for q in (0,math.pi): P.append(cyl('Bar',(.0285*math.cos(q),.0285*math.sin(q),.215),.0024,.235,'Z',st,12))
     for o in P: o.parent=G
-    d=Vector((.52,-.66,.54)).normalized(); G.rotation_mode='QUATERNION'; G.rotation_quaternion=d.to_track_quat('Z','Y'); T=tech.Tech((1.10,-.80,FZ),176)
+    d=Vector((.52,-.66,.54)).normalized(); G.rotation_mode='QUATERNION'; G.rotation_quaternion=d.to_track_quat('Z','Y'); T=tech.Tech((.80,-.52,FZ-.20),180)
     def upd(t):
-        S['upd'](t); bo.data.vertices.foreach_set('co',bead(t).ravel()); bo.data.update(); h=head(t); tip=Vector((h,-.0155,-.0445)); G.location=tip; T.loc.x=1.10+(h-.74)*.8; T.rig.location.x=T.loc.x; T.relax(t); T.turn('spine03',(1,0,0),16); T.turn('spine02',(1,0,0),10); T.head(tip)
+        S['upd'](t); bo.data.vertices.foreach_set('co',bead(t).ravel()); bo.data.update(); h=head(t); tip=Vector((h,-.0155,-.0445)); G.location=tip; T.loc.x=.80+(h-.74)*.9; T.rig.location.x=T.loc.x; T.relax(t); T.turn('spine03',(1,0,0),16); T.turn('spine02',(1,0,0),10); T.head(tip)
         sd=d.cross(Vector((0,0,1))).normalized(); up=sd.cross(d).normalized()   # hand wraps the cartridge from above
         c=tip+d*.165; T.arm('R',c+up*.052+sd*.075-d*.0,(1.75,-.95,-.05),palm=-up*.9-sd*.45,fingers=-sd*.85-up*.35-d*.25); T.curl('R',(.30,.42,.46,.50,.54)); T.arm('L',tip+d*.40-up*.02-sd*.06,(.45,-1.0,-.1),palm=sd*.9+up*.2,fingers=(up*.2-d*.9)); T.curl('L',.62); T.face(t)
         k=eio(-1,5.6,t); c_=.74+.5*(h-.74); look((c_-.30+.04*k,-.34,.13-.02*k),(c_+.055,-.05,.012),(h-.010,-.014,-.047))
@@ -83,7 +83,7 @@ if shot=='16':   # same flat, same storm, nothing moves
     import tech
     S=apt.build('storm',gust=.02); O('Sash_L').location.x=0; _,dr=drops('Beads',1200,.07,W-.07,.12,1.09,.100,.0009,.0055,wm,3); _,rn=rain(1300,-1.2,3.2,.5,4,-.6,2.2,rainmat(.28,s=1.5)); fl=lightning(S,[2.6]); area('Warm',(-.6,-3.6,1.6),(.6,-.4,.2),30,'ffcf9a',1.6,spec=.2)
     gl=mat('TeaGlass','ffffff',.02,0,Transmission_Weight=1.,IOR=1.45); tea=mat('Tea','7a2c08',.05,0,Transmission_Weight=.75,IOR=1.33); c=(.52,-3.05,FZ+.352); lathe('Saucer',[(0,0),(.045,.002),(.062,.010),(.060,.012),(.044,.005),(0,.004)],c,mat('SaucerM','eee9df',.2,Coat_Weight=.5)); g=lathe('Glass',[(0,.007),(.024,.008),(.027,.03),(.024,.055),(.031,.088),(.0295,.088),(.0222,.055),(.025,.03),(.022,.011),(0,.010)],c,gl); g.visible_shadow=False; tt=lathe('TeaIn',[(0,.0105),(.0218,.0115),(.0246,.03),(.0219,.055),(.0262,.074),(0,.074)],c,tea); tt.visible_shadow=False
-    T=tech.Tech((1.98,-.98,FZ),-14); camera(30,2.4)
+    T=tech.Tech((1.80,-1.10,FZ),-20); camera(34,2.4); tech.only(T,area('KeyT',(.7,-2.9,1.35),(1.8,-1.1,.75),70,'ffe2c4',.9,spec=.6),area('RimT',(2.8,-.5,1.5),(1.8,-1.1,.8),16,'9dbcff',.35,.9))
     def upd(t):
         S['upd'](t); dr(t); rn(t); fl(t); T.relax(t); k=ss(.8,1.9,t); cam=v3((.42,-3.92,-.20),(.58,-4.35,.10),eio(-1,8,t)); T.head(v3((.6,.6,.9),cam,k),yaw=1.5*math.sin(t*1.3)); T.face(t,smile=.22+.35*ss(1.8,2.8,t))
         for x,s in(('R',-1),('L',1)): T.arm(x,T.world((-.07*s,-.235-.045*(s>0),1.20+.03*s)),T.world((.45*s,-.02,1.02)),palm=T.vec((0,1,0)),fingers=T.vec((-s,.10,.10))); T.curl(x,(.2,.2,.24,.28,.3))
