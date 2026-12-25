@@ -19,14 +19,14 @@ def sill_water(x0=.10,x1=1.46,loop=False):
     def film(u,v,t):
         v=1-(1-v)**2.4; x=x0+(x1-x0)*u; rc_=np.clip(reach(x,9. if loop else t),0,.1705); y=-rc_*v; q=w*t*2 if loop else t*5; e=np.clip((1-v)*rc_/.0042,0,1)   # a rounded lip a few millimetres wide, then nearly flat
         h=.0023*np.sqrt(e*(2-e))*np.clip(np.minimum(u,1-u)*30,0,1)**.5*(1+.10*np.sin(v*14-q+3*np.sin(u*9))); return x,y,-.0478+h
-    fo,fm=grid('Film',460,80,film,film_mat(tint='b3b6b8')); fo.visible_shadow=False
+    fl_=film_mat(tint='cdd2d4'); next(q for q in fl_.node_tree.nodes if q.type=='LAYER_WEIGHT').inputs[0].default_value=.20; lm=film_mat('LensM','dde1e3',30); fo,fm=grid('Film',460,80,film,fl_); fo.visible_shadow=False
     xs=np.array([.33,.415,.52,.62,.735,.83,.93,1.04,1.17]); wd=np.array([.010,.006,.012,.007,.011,.006,.010,.008,.011]); ts_=np.linspace(-.5,4,226)
     tp=np.array([next((q for q in ts_ if reach(x,q)>=.168),99.)+.45 for x in xs]); ln=np.array([.030,.022,.034,.024,.033,.020,.030,.026,.032])
     if loop: tp=np.where(tp<50,-3.,99.)
     r1=np.random.default_rng(21); bl=ball('Lens',18); k=0   # loose beads the sheet has not reached
     for i in range(400):
         x=r1.uniform(x0+.03,x1); y=r1.uniform(.02,.163); rr=.0011+.0050*r1.random()**2.6
-        if float(reach(x,9.))<y-rr-.004 and k<85: o=ob(f'Lens{k}',bl if k==0 else bl.copy(),wm); o.scale=(rr*r1.uniform(.9,1.3),rr,rr*.42); o.location=(x,-y,-.0479); o.visible_shadow=False; k+=1
+        if float(reach(x,9.))<y-rr-.004 and k<85: o=ob(f'Lens{k}',bl if k==0 else bl.copy(),lm); o.scale=(rr*r1.uniform(.9,1.3),rr,rr*.42); o.location=(x,-y,-.0479); o.visible_shadow=False; k+=1
     def riv(i):
         def f(u,v,t):
             g=ss(tp[i]-.5,tp[i]+.15,t); an=(u-.5)*np.pi; ww=wd[i]*(.75+.25*np.cos(v*5+i)+.45*vs(.7,.95,v))*np.sqrt(np.clip(1.02-v**9,0,1)); wob=np.sin(v*6+i+(w*t if loop else t*2))
@@ -111,13 +111,13 @@ def finish(upd,anch=None):
 # ---------- a: one take ----------
 if base=='a':
     S=apt.build('storm'); O('Sash_R').location.x=0; out=storm_out(2100,.50,2.3); sc.world.node_tree.nodes['Seen'].inputs[1].default_value*=1.5; fl=flash([5.2+17/25],.8); S['a1'][0]=1.9; S['a2'][0]=2.05
-    wat=sill_water(-.045,1.46); bad=bad_corner(); moon=S['moon']
-    K=[(area('K2',(.1,-1.1,.75),(.8,-.1,-.05),1,'d6e2ff',1.3,.8,spec=0),7.,10,40),(area('K2s',(.35,-1.5,.95),(.75,-.1,-.05),1,'ffd2a0',1.1,.06),.7,10,40),(area('K3',(1.9,.05,.30),(.8,-.12,-.05),1,'ffc48a',.14),7.,10,40),(area('G1',(.42,-.42,.40),(0,0,0),1,'ffd9ae',.30,.22),2.6,50,84),(area('G2',(-.10,-.34,.16),(0,0,0),1,'c6dcff',.05,.22),.55,50,84)]
+    wat=sill_water(-.045,1.46); bad=bad_corner(); moon=S['moon']; moon.visible_glossy=False
+    K=[(area('K2',(.1,-1.1,.75),(.8,-.1,-.05),1,'d6e2ff',1.3,.8,spec=0),12.,10,40),(area('K2s',(.35,-1.5,.95),(.75,-.1,-.05),1,'ffd2a0',1.1,.06),1.3,10,40),(area('K3',(1.9,.05,.30),(.8,-.12,-.05),1,'ffc48a',.14),7.,10,40),(area('G1',(.42,-.42,.40),(0,0,0),1,'ffd9ae',.30,.22),2.6,50,84),(area('G2',(-.10,-.34,.16),(0,0,0),1,'c6dcff',.05,.22),.55,50,84)]
     J=Vector((.0165,0,.0165)); d_=cam(26,2.6,.0006); k0=eio(-.8,6.0,5.2)
     def st(f,loc,tgt,foc,lens,fs,sh=0): l,q=Vector(loc),Vector(tgt); return f,q,(l-q).normalized(),(l-q).length,Vector(foc),lens,fs,sh
     def st2(f,dr,dist,tgt,foc,lens,fs,sh=0): return f,Vector(tgt),Vector(dr).normalized(),dist,Vector(foc),lens,fs,sh
     if not TALL: ST=[st(0,(1.80,-4.45,.35),(.50,0,.12),(.84,-.1,.4),26,2.6),st(46,(1.20,-.63,.165),(.84,-.12,.024),(.87,-.168,-.05),38,5.0),st2(88,(.46,-.86,.30),.31,(.016,-.01,.001),(-.004,-.012,-.002),60,11)]
-    else: hide('P_modern_coffee_table_02','P_wooden_bowl_01'); hide(*[f'B{i}{k}' for i in range(3) for k in 'absp']); ST=[st(0,(.86,-4.35,.12),(.86,0,.12),(.84,-.1,.4),31,2.6,-.155),st(46,(1.10,-.66,.22),(.84,-.15,-.015),(.88,-.168,-.05),40,5.0),st2(88,(.34,-.90,.30),.42,(-.002,-.01,-.030),(-.004,-.012,-.002),60,11)]
+    else: hide('P_modern_coffee_table_02','P_wooden_bowl_01','Rug'); hide(*[f'B{i}{k}' for i in range(3) for k in 'absp']); ST=[st(0,(.86,-4.35,.12),(.86,0,.12),(.84,-.1,.4),31,2.6,-.155),st(46,(1.10,-.66,.22),(.84,-.15,-.015),(.88,-.168,-.05),40,5.0),st2(88,(.34,-.90,.30),.42,(-.002,-.01,-.030),(-.004,-.012,-.002),60,11)]
     DIP=-.16
     def path(f):
         if f>=88:
@@ -138,21 +138,21 @@ if base in('c','calm'):
     day=base=='calm'; S=apt.build('day' if day else 'storm',gust=0 if day else 1.); O('Sash_L').location.x=0; hide('P_modern_ceiling_lamp_01')
     cam(34 if TALL else 38,4.0); L_,T_=((.825,-3.9,.30),(.825,0,.42)) if TALL else ((1.02,-3.05,.42),(1.02,0,.62)); TE=1.9
     if day:
-        gl=mat('TeaGlass','ffffff',.02,0,Transmission_Weight=1.,IOR=1.45); tea=mat('Tea','a8480f',.05,0,Transmission_Weight=.85,IOR=1.33); c=(.36,-.105,-.048); lathe('Saucer',[(0,0),(.045,.002),(.062,.010),(.060,.012),(.044,.005),(0,.004)],c,mat('SaucerM','eee9df',.2,Coat_Weight=.5)); g=lathe('Glass',[(0,.007),(.024,.008),(.027,.03),(.024,.055),(.031,.088),(.0295,.088),(.0222,.055),(.025,.03),(.022,.011),(0,.010)],c,gl); g.visible_shadow=False; tt=lathe('TeaIn',[(0,.0105),(.0218,.0115),(.0246,.03),(.0219,.055),(.0262,.074),(0,.074)],c,tea); tt.visible_shadow=False; out=lambda t:None; vw=sc.view_settings; vw.exposure-=.42; O('Bounce').data.color=lin('ffe2bd')[:3]; O('Bounce').data.energy*=.75
-        im=D.images['Skyline']; w_,h_=im.size; px=np.empty(w_*h_*4,np.float32); im.pixels.foreach_get(px); px=px.reshape(h_,w_,4); fy=np.fft.fftfreq(h_)[:,None]; fx=np.fft.rfftfreq(w_)[None]; G_=np.exp(-2*(math.pi*7)**2*(fx*fx+fy*fy))
-        for q in range(3): px[...,q]=np.clip(np.fft.irfft2(np.fft.rfft2(px[...,q])*G_,(h_,w_)),0,1)*.52+(1.,.93,.80)[q]*.48   # morning haze, soft with distance
+        gl=mat('TeaGlass','ffffff',.02,0,Transmission_Weight=1.,IOR=1.45); tea=mat('Tea','a8480f',.05,0,Transmission_Weight=.85,IOR=1.33); c=(.36,-.105,-.048); lathe('Saucer',[(0,0),(.045,.002),(.062,.010),(.060,.012),(.044,.005),(0,.004)],c,mat('SaucerM','eee9df',.2,Coat_Weight=.5)); g=lathe('Glass',[(0,.007),(.024,.008),(.027,.03),(.024,.055),(.031,.088),(.0295,.088),(.0222,.055),(.025,.03),(.022,.011),(0,.010)],c,gl); g.visible_shadow=False; tt=lathe('TeaIn',[(0,.0105),(.0218,.0115),(.0246,.03),(.0219,.055),(.0262,.074),(0,.074)],c,tea); tt.visible_shadow=False; out=lambda t:None; vw=sc.view_settings; vw.exposure-=.42; O('Bounce').data.color=lin('ffeed8')[:3]; O('Bounce').data.energy*=.75
+        im=D.images['Skyline']; w_,h_=im.size; px=np.empty(w_*h_*4,np.float32); im.pixels.foreach_get(px); px=px.reshape(h_,w_,4)
+        for q in range(3): px[...,q]=px[...,q]*.70+(1.,.94,.84)[q]*.30   # morning haze, soft with distance
         i2=bpy.data.images.new('SkylineSoft',w_,h_); i2.pixels.foreach_set(px.ravel()); i2.pack(); next(q for q in D.materials['SkyM'].node_tree.nodes if q.type=='TEX_IMAGE').image=i2; O('Skyline').location.x+=2.7
-        sl=D.lights.new('SunIn','SPOT'); sl.energy=5200; sl.color=lin('ffc98a')[:3]; sl.shadow_soft_size=.006; sl.spot_size=math.radians(40); sl.spot_blend=.2; so=D.objects.new('SunIn',sl); sc.collection.objects.link(so); so.location=(-1.7,-4.7,1.55); aim(so,(1.75,-.1,.50)); so.visible_glossy=False; bpy.context.view_layer.update(); Mx=so.matrix_world.copy(); gb=mat('Gobo','000000',1.)
+        sl=D.lights.new('SunIn','SPOT'); sl.energy=3800; sl.color=lin('ffc98a')[:3]; sl.shadow_soft_size=.006; sl.spot_size=math.radians(40); sl.spot_blend=.2; so=D.objects.new('SunIn',sl); sc.collection.objects.link(so); so.location=(-1.7,-4.7,1.55); aim(so,(1.75,-.1,.50)); so.visible_glossy=False; bpy.context.view_layer.update(); Mx=so.matrix_world.copy(); gb=mat('Gobo','000000',1.)
         for i,(x0,x1,y0,y1) in enumerate(((-.6,.6,.115,.6),(-.6,.6,-.6,-.115),(-.6,-.085,-.12,.12),(.085,.6,-.12,.12),(-.006,.006,-.12,.12),(-.09,.09,.030,.040))): o=mesh(f'Gobo{i}',[Mx@Vector((x,y,-1.)) for x,y in((x0,y0),(x1,y0),(x1,y1),(x0,y1))],[(0,1,2,3)],gb,False); o.visible_camera=False; o.visible_diffuse=False; o.visible_glossy=False
-    else: out=storm_out(1700,.30,1.6); area('Warm',(-.6,-3.6,1.6),(.6,-.4,.2),26,'ffd6a8',1.6,spec=.2); sm=rainmat(.30,s=1.5); _,sp=rain(170,.95,1.62,-.75,.12,-.06,1.12,sm,speed=6.,ln=.10,w=.0009,wind=(-1.6,-4.5),seed=5); smx=next(q for q in sm.node_tree.nodes if q.type=='MIX_SHADER')
+    else: out=storm_out(1700,.30,1.6); area('Warm',(-.6,-3.6,1.6),(.6,-.4,.2),26,'ffd6a8',1.6,spec=.2); sm=rainmat(.30,s=1.5); _,sp=rain(120,1.12,1.62,-.75,.12,-.06,1.12,sm,speed=6.,ln=.10,w=.0009,wind=(-1.6,-4.5),seed=5); smx=next(q for q in sm.node_tree.nodes if q.type=='MIX_SHADER')
     def upd(t):
         q=1. if day else cl(t*25/47); op=1-q; O('Sash_R').location.x=-.45*op; g=op**.85 if op>0 else 0
-        if not day: S['a1'][0]=.95*g; S['a2'][0]=1.55*g; sp(t+3); smx.inputs[0].default_value=.28*op
+        if not day: S['a1'][0]=.95*g; S['a2'][0]=1.55*g; sp(t+3); smx.inputs[0].default_value=.20*op
         S['upd'](TE if day else TE-1.88+t); out(t+3); look(L_,T_,(W/2,0,.6))
     finish(upd,{})
 # ---------- cb / cg: ordinary against ours, one locked frame ----------
 if base in('cb','cg'):
-    bad_=base=='cb'; S=apt.build('storm',gust=1.); O('Sash_R').location.x=0; out=storm_out(1700,.30,1.6); hide('P_modern_ceiling_lamp_01','Rug'); cam(24,4.5); w0=2*math.pi/PER; pap=mat('Paper','efe9dc',.8); lp=O('LampP').data; lp.energy=95 if bad_ else 190; area('Warm',(-.6,-3.8,1.5),(.7,-.4,-.2),24 if bad_ else 40,'ffcf9a' if not bad_ else 'e9dcc8',1.6,spec=.2)
+    bad_=base=='cb'; S=apt.build('storm',gust=1.); O('Sash_R').location.x=0; out=storm_out(1700,.30,1.6); hide('P_modern_ceiling_lamp_01','Rug','P_modern_coffee_table_02','P_wooden_bowl_01'); hide(*[f'B{i}{k}' for i in range(3) for k in 'absp']); cam(24,4.5); w0=2*math.pi/PER; pap=mat('Paper','efe9dc',.8); lp=O('LampP').data; lp.energy=95 if bad_ else 190; area('Warm',(-.6,-3.8,1.5),(.7,-.4,-.2),24 if bad_ else 40,'ffcf9a' if not bad_ else 'e9dcc8',1.6,spec=.2)
     def cur(x0,x1,side,seed,A,n=9):   # the flat's curtains again, but every motion repeats after 48 frames
         o=O('Curtain'+str(seed)); u,v=np.meshgrid(np.linspace(0,1,260),np.linspace(0,1,70))
         def f(t):
