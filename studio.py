@@ -51,12 +51,12 @@ class Sample:
         for q in o: q.parent=s.root; s.x.append(q)
     def show(s,on):
         for o in list(s.m.values())+s.x: o.hide_render=not on
-Y0=-2.2; Y3,Y4,Y5,Y6,YW=(Y0-.26*i for i in(1,2,3,4,5)); XW=6.5; ZW=.052
-S2=Sample('sec',('Frame','Sash_L','Sash_R','Sash_S'),.62,1.06,.30,lambda m:setattr(m['Sash_R'],'location',Vector((-.30,0,0)))); S2.root.location=(3.2-.62,Y0,0)
-S3=Sample('tape',('Frame','Sash_R'),.98,1.34,.30); S3.root.location=(3.85-.98,Y3,0)
-S4=Sample('sil',('Frame','Casing','Sash_R'),.55,1.20,.26); S4.root.location=(4.62-.86,Y4,.092)
-S5=Sample('drain',('Frame','Sash_L','Sash_S'),.60,1.05,.24); S5.root.location=(5.28+.825,Y5+.25,.076); S5.root.rotation_euler=(0,0,math.pi)
-S6=Sample('foot',('Frame','Sash_R'),.98,1.34,.24); S6.root.location=(5.9-.98,Y6,0)
+Y0=-2.5; Y3,Y4,Y5,Y6,YW=(Y0-.26*i for i in(1,2,3,4,5)); XW=5.3; ZW=.052
+S2=Sample('sec',('Frame','Sash_L','Sash_R','Sash_S'),.62,1.06,.30,lambda m:setattr(m['Sash_R'],'location',Vector((-.30,0,0)))); S2.root.location=(2.0-.62,Y0,0)
+S3=Sample('tape',('Frame','Sash_R'),.98,1.34,.30); S3.root.location=(2.65-.98,Y3,0)
+S4=Sample('sil',('Frame','Casing','Sash_R'),.55,1.20,.26); S4.root.location=(3.42-.86,Y4,.092)
+S5=Sample('drain',('Frame','Sash_L','Sash_S'),.60,1.05,.24); S5.root.location=(4.08+.825,Y5+.25,.076); S5.root.rotation_euler=(0,0,math.pi)
+S6=Sample('foot',('Frame','Sash_R'),.98,1.34,.24); S6.root.location=(4.7-.98,Y6,0)
 ROW=[S2,S3,S4,S5,S6]
 # tape
 y0=.020; tp=mat('Tape','f1efe8',.55); ln=mat('Liner','b5322c',.35,0,Coat_Weight=.4); m2=mat('Rubber2','2b2e33',.38,0,Coat_Weight=.25)
@@ -96,8 +96,8 @@ for o in(ws,f1,f2,so): o.visible_shadow=False
 # foot: block and bristles ride with the sash
 rng=np.random.default_rng(3); V=[];F=[]
 for y in(.0262,.0478):
-    for i in range(4600): x=.981+rng.random()*.355; yy=y+rng.normal(0,.0017); l=rng.uniform(.0100,.0118); dx,dy=rng.normal(0,.0006,2); w=.00016; k=len(V); V+=[(x-w,yy,.0345),(x+w,yy,.0345),(x+dx,yy+dy,.0345-l)]; F.append((k,k+1,k+2))
-br=mesh('Bristles',V,F,mat('Bristle','b4bac4',.6,Sheen_Weight=.5),False); ru=mat('Block','2b2e33',.44,0,Coat_Weight=.2); BL=[br,box('BlockA',.982,1.010,.0215,.0525,.0428,.076,ru,.0016,3),box('BlockB',.999,1.032,.0215,.0318,.0235,.034,ru,.0012,3),box('BlockC',.999,1.032,.0425,.0525,.0235,.034,ru,.0012,3)]
+    for i in range(7600): x=.981+rng.random()*(.020 if i<3600 else .355); yy=y+rng.normal(0,.0017); l=rng.uniform(.0100,.0118); dx,dy=rng.normal(0,.0006,2); w=.0002; k=len(V); V+=[(x-w,yy,.0345),(x+w,yy,.0345),(x+dx,yy+dy,.0345-l)]; F.append((k,k+1,k+2))
+br=mesh('Bristles',V,F,mat('Bristle','b4bac4',.6,Sheen_Weight=.5),False); ru=mat('Block','383c42',.42,0,Coat_Weight=.2); BL=[br,box('BlockA',.982,1.010,.0215,.0525,.0428,.076,ru,.0016,3),box('BlockB',.999,1.032,.0215,.0318,.0235,.034,ru,.0012,3),box('BlockC',.999,1.032,.0425,.0525,.0235,.034,ru,.0012,3)]
 for o in BL: o.parent=S6.m['Sash_R']; S6.x.append(o)
 # ---------- the whole window: casing sawn into four mitred bars, groups for the exploded view ----------
 trim=next(o for o in kids(O('Casing')) if o.type=='MESH'); BAR={}
@@ -133,13 +133,13 @@ def K_(f,foc,dl,dt,lens,fs,s,shift=(.13,0),pl=1.,pshift=-.13,pside=.045,bow=(0,0
 C0=Vector((.82,-.05,.68)); WO=Vector((XW,YW,ZW))
 KEY=[K_(0,(.95,-.30,.50),(-.32,-.55,.02),(0,0,0),42,2.8,1.15,(0,0),lc=C0,pshift=0,pside=0),
  K_(22,C0,(-3.18,-4.19,1.28),(-.02,0,-.01),42,4,1.25,(.10,0),pl=.98,pshift=-.10,pside=0,bow=(-.2,-.3,.1),gain=1.5),
- K_(54,(3.2,Y0+.075,.090),(-.50,-.40,.21),(.05,0,.008),58,8,.42,pl=1.2,bow=(-.2,-.55,.30)),
- K_(86,(3.85,Y3+.037,.142),(-.36,-.30,.15),(.012,0,.006),58,10,.34,pl=1.05,bow=(0,-.42,.13)),
- K_(114,(4.62,Y4-.0135,.046),(-.30,-.41,.215),(.01,0,.018),50,8,.40,pl=1.05,bow=(0,-.42,.13)),
- K_(142,(5.28,Y5+.03,.066),(-.22,-.48,.17),(.0,0,.0),54,8,.42,pl=1.05,bow=(0,-.40,.12)),
- K_(172,(5.9,Y6+.036,.054),(-.27,-.23,.085),(.010,0,.004),80,9,.30,pl=1.05,bow=(0,-.42,.13)),
+ K_(54,(2.0,Y0+.075,.090),(-.50,-.40,.21),(.05,0,.008),58,8,.42,pl=1.2,bow=(-.2,-.55,.30)),
+ K_(86,(2.65,Y3+.037,.142),(-.36,-.30,.15),(.012,0,.006),58,10,.34,pl=1.05,bow=(0,-.42,.13)),
+ K_(114,(3.42,Y4-.0135,.046),(-.30,-.41,.215),(.01,0,.018),50,8,.40,pl=1.05,bow=(0,-.42,.13)),
+ K_(142,(4.08,Y5+.03,.066),(-.22,-.48,.17),(.0,0,.0),54,8,.42,pl=1.05,bow=(0,-.40,.12)),
+ K_(172,(4.7,Y6+.036,.054),(-.27,-.23,.085),(.010,0,.004),80,9,.30,pl=1.05,bow=(0,-.42,.13)),
  K_(202,WO+Vector((W+.010,-.014,-.010)),(-.17,-.60,.19),(-.012,0,.03),62,8,.46,pl=1.25,bow=(0,-.75,.22),gain=1.1),
- dict(f=232,foc=WO+Vector((1.02,0,.62)),loc=WO+Vector((.825,-3.9,.30) if P else (1.02,-3.05,.42)),tgt=WO+Vector((.825,0,.42) if P else (1.02,0,.62)),lens=34 if P else 38,fs=5.6,s=1.2,sh=(0,0),bow=Vector((0,-.1,0)),gain=1.3,lc=WO+Vector((.82,0,.66)))]
+ dict(f=232,foc=WO+Vector((1.02,0,.62)),loc=WO+Vector((.825,-3.9,.30) if P else (1.02,-3.05,.42)),tgt=WO+Vector((.825,0,.42) if P else (1.02,0,.62)),lens=34 if P else 38,fs=5.6,s=1.2,sh=(0,0),bow=Vector((0,-.1,0)),gain=.78,lc=WO+Vector((.82,0,.66)))]
 kit.camera(42,4); CAM=kit.CAM; CAM.data.sensor_width=36; CAM.data.sensor_height=36
 if P: CAM.data.sensor_fit='VERTICAL'
 gl_=lambda a_,b_,k:a_*(b_/a_)**k
@@ -156,7 +156,7 @@ def upd(t):
     for o,d,t0,t1 in EX: o.location=BASE[o.name]+d*(0 if late else 1.06-.06*ss(0,22,f) if f<=22 else seat(t0,t1,f))
     O('Sash_R').location.x=OPEN if late else 0
     if late: k=(lerp(.12,.019,sm((f-178)/20)) if f<205 else .019*seat(205,213,f))/.085; BAR['B'].location=BASE['Bar_B']+Vector((-.085,0,0))*k+Vector((-.0003,0,0)); BAR['R'].location=BASE['Bar_R']+Vector((0,0,.085))*k+Vector((0,0,.0003))
-    rv=24<=f<=203; [s.show(rv) for s in ROW]; FLOOR.hide_render=f<36
+    rv=f<=203; [s.show(rv) for s in ROW]; FLOOR.hide_render=f<36
     if rv:
         off(S2.m['Sash_L'],(0,0,.20),seat(37,50,f)); off(S2.m['Sash_S'],(0,0,.27),seat(35,48,f)); off(S2.m['Sash_R'],(0,0,.13),seat(39,52,f))
         lf(.10+.63*ss(62,84,f)+.60*ss(88,95,f)); lo.hide_render=f>=96; g=lerp(.17,.085,ss(66,83,f)) if f<89 else .085*seat(89,98,f)
@@ -170,7 +170,7 @@ def upd(t):
 def at(o,x,y,z): bpy.context.view_layer.update(); c=[o.matrix_world@Vector(q) for q in o.bound_box]; f=lambda i,k:lerp(min(p[i] for p in c),max(p[i] for p in c),k); return Vector((f(0,x),f(1,y),f(2,z)))
 def loc_(s,p): bpy.context.view_layer.update(); return s.root.matrix_world@Vector(p)
 LABS=dict(apart=dict(frame=lambda:at(O('Jamb_L'),.5,0,.35),sash=lambda:at(O('Stile_R_R'),.5,0,.25),glass=lambda:at(O('Glass_R_Inner'),.45,.5,.45),rubber=lambda:at(O('Gasket_R_In'),.01,.5,.7),shutter=lambda:at(O('Slat_04_Body'),.92,.5,.5),box=lambda:at(O('Box_Top'),.7,0,.9)),
- section=dict(chamber=lambda:loc_(S2,(.62,.037,.087)),rail=lambda:loc_(S2,(.62,.037,.036))),tape=dict(tape=lambda:loc_(S3,(.985,.037,.0984)),rubber=lambda:at(S3.m['Gasket_R_In'],0,.5,.25),glass=lambda:at(S3.m['Glass_R_Inner'],0,.5,.25)),
+ section=dict(chamber=lambda:loc_(S2,(.62,.037,.087)),rail=lambda:loc_(S2,(.62,.037,.036))),tape=dict(tape=lambda:loc_(S3,(.985,.037,.0984)),rubber=lambda:at(S3.m['Gasket_R_In'],0,.5,.25),glass=lambda:at(S3.m['Glass_R_Inner'],0,.5,.10)),
  silicone=dict(bead=lambda:loc_(S4,(head(114)-.03,-.0175,-.047))),drain=dict(slot=lambda:loc_(S5,(XD,.2105,.0125))),foot=dict(block=lambda:at(BL[1],0,.3,.5),brush=lambda:S6.m['Sash_R'].matrix_world@Vector((.984,.0262,.0265))),corner=dict(mitre=lambda:WO+Vector((W+.022,-.0145,-.022))),whole=dict(sash=lambda:at(O('Stile_R_R'),.5,0,.55)))
 if os.environ.get('LAB') or '--lab' in a:
     o={}
