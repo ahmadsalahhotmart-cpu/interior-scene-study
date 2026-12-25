@@ -155,7 +155,7 @@ def upd(t):
     for o in WIN: o.hide_render=not wv or (late and o.name in SHU)
     for o,d,t0,t1 in EX: o.location=BASE[o.name]+d*(0 if late else 1.06-.06*ss(0,22,f) if f<=22 else seat(t0,t1,f))
     O('Sash_R').location.x=OPEN if late else 0
-    if late: k=(lerp(.12,.019,sm((f-178)/20)) if f<205 else .019*seat(205,213,f))/.085; BAR['B'].location=BASE['Bar_B']+Vector((-.085,0,0))*k+Vector((-.0003,0,0)); BAR['R'].location=BASE['Bar_R']+Vector((0,0,.085))*k+Vector((0,0,.0003))
+    if late: k=(lerp(.12,.019,sm((f-178)/20)) if f<203 else .019*seat(203,208,f))/.085; BAR['B'].location=BASE['Bar_B']+Vector((-.085,0,0))*k+Vector((-.0003,0,0)); BAR['R'].location=BASE['Bar_R']+Vector((0,0,.085))*k+Vector((0,0,.0003))
     rv=f<=203; [s.show(rv) for s in ROW]; FLOOR.hide_render=f<36
     if rv:
         off(S2.m['Sash_L'],(0,0,.20),seat(37,50,f)); off(S2.m['Sash_S'],(0,0,.27),seat(35,48,f)); off(S2.m['Sash_R'],(0,0,.13),seat(39,52,f))
