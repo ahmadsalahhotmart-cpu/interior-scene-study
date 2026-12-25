@@ -13,15 +13,20 @@ def ball(name='Drop',seg=24):
     bm=bmesh.new(); bmesh.ops.create_uvsphere(bm,u_segments=seg,v_segments=16,radius=1); me=D.meshes.new(name); bm.to_mesh(me); bm.free(); me.shade_smooth(); return me
 # ---------- water on the marble: a creeping sheet, hanging threads, falling drops ----------
 def sill_water(x0=.10,x1=1.46,loop=False):
-    def reach(x,t): u=(x-.10)/1.36; return .36*(.06+.94*ss(-.7,2.3,t))*(.62+.25*np.sin(u*9+.7)+.14*np.sin(u*23+2)+.08*np.sin(u*47))
+    T1=2.3 if loop else 3.6
+    def reach(x,t): u=(x-.10)/1.36; return .36*(.06+.94*ss(-.7,T1,t))*np.maximum(.03,.52+.32*np.sin(u*9+.7)+.18*np.sin(u*23+2)+.10*np.sin(u*47)+.035*np.sin(u*121+1))
     w=2*math.pi/PER
     def film(u,v,t):
-        x=x0+(x1-x0)*u; y=-(np.clip(reach(x,9. if loop else t),0,.1705))*v; q=w*t*2 if loop else t*6
-        h=.0052*np.clip((1-v)*7,0,1)**.5*np.clip(np.minimum(u,1-u)*30,0,1)**.5*(1+.14*np.sin(v*18-q+3*np.sin(u*9))); return x,y,-.0478+h
+        v=1-(1-v)**2.4; x=x0+(x1-x0)*u; rc_=np.clip(reach(x,9. if loop else t),0,.1705); y=-rc_*v; q=w*t*2 if loop else t*5; e=np.clip((1-v)*rc_/.0042,0,1)   # a rounded lip a few millimetres wide, then nearly flat
+        h=.0023*np.sqrt(e*(2-e))*np.clip(np.minimum(u,1-u)*30,0,1)**.5*(1+.10*np.sin(v*14-q+3*np.sin(u*9))); return x,y,-.0478+h
     fo,fm=grid('Film',460,80,film,film_mat(tint='b3b6b8')); fo.visible_shadow=False
     xs=np.array([.33,.415,.52,.62,.735,.83,.93,1.04,1.17]); wd=np.array([.010,.006,.012,.007,.011,.006,.010,.008,.011]); ts_=np.linspace(-.5,4,226)
     tp=np.array([next((q for q in ts_ if reach(x,q)>=.168),99.)+.45 for x in xs]); ln=np.array([.030,.022,.034,.024,.033,.020,.030,.026,.032])
-    if loop: tp=np.zeros(9)-3
+    if loop: tp=np.where(tp<50,-3.,99.)
+    r1=np.random.default_rng(21); bl=ball('Lens',18); k=0   # loose beads the sheet has not reached
+    for i in range(400):
+        x=r1.uniform(x0+.03,x1); y=r1.uniform(.02,.163); rr=.0011+.0050*r1.random()**2.6
+        if float(reach(x,9.))<y-rr-.004 and k<85: o=ob(f'Lens{k}',bl if k==0 else bl.copy(),wm); o.scale=(rr*r1.uniform(.9,1.3),rr,rr*.42); o.location=(x,-y,-.0479); o.visible_shadow=False; k+=1
     def riv(i):
         def f(u,v,t):
             g=ss(tp[i]-.5,tp[i]+.15,t); an=(u-.5)*np.pi; ww=wd[i]*(.75+.25*np.cos(v*5+i)+.45*vs(.7,.95,v))*np.sqrt(np.clip(1.02-v**9,0,1)); wob=np.sin(v*6+i+(w*t if loop else t*2))
@@ -52,24 +57,32 @@ def bad_corner(h=.0029):
                 if s>0: v.co.z+=.0052*q*q; v.co.y-=.0022*q
                 else: v.co.x+=.0034*q
         o.data.update()
-    dark=emit('Dark','000000',0); mesh('DarkBack',[(-.012,.046,-.012),(.16,.046,-.012),(.16,.046,.16),(-.012,.046,.16)],[(0,1,2,3)],dark,False)
+    dark=emit('Dark','000000',0); mesh('DarkBack',[(-.012,.030,-.012),(.044,.030,-.012),(.044,.030,.044),(-.012,.030,.044)],[(0,1,2,3)],dark,False)
     mesh('DarkBack2',[(-.052,-.0006,-.0495),(-.030,-.0006,-.0495),(.004,-.0006,-.014),(.004,-.0006,.012),(-.014,-.0006,.004),(-.052,-.0006,-.030)],[(0,1,2,3,4,5)],dark,False)
+    from mathutils.bvhtree import BVHTree
+    trees=[]
+    for o in up+lo:
+        bm=bmesh.new(); bm.from_mesh(o.data); trees.append(BVHTree.FromBMesh(bm)); bm.free()
+    def face(x,z):
+        h_=[q[0].y for q in (tr.ray_cast(Vector((x,-.08,z)),Vector((0,1,0)),.2) for tr in trees) if q[0] is not None]; return min(min(h_) if h_ else -.0145,.004)
     # water that finds the way: threads down the face, beads around the joint
     X=[(-.0365,.0036,.0),(-.0225,.0024,.4),(-.0075,.0031,.8),(.0065,.0021,1.3)]; G=[]
     for i,(x,w_,ph) in enumerate(X):
-        def f(u,v,t,x=x,w_=w_,ph=ph,i=i):
-            z1=x+.0045 if x<0 else .0045; z=z1+(-.0475-z1)*v; an=(u-.5)*np.pi; pul=1+.28*np.sin(v*11-t*7+ph*5)+.16*np.sin(v*23-t*11+ph); e=np.clip(v*9,.05,1)**.5
-            foot=1+1.6*np.clip((v-.88)/.12,0,1)**2; return x+w_*foot*e*np.sin(an)*(.85+.15*pul)+.0011*np.sin(v*7+ph*4+t*1.1),-.0143-.0017*np.cos(an)*pul*e,z
+        z1=x-.0035 if x<0 else -.0015; yb=np.array([face(x,z1+(-.0475-z1)*q) for q in np.linspace(0,1,60)]); yb=np.minimum(yb,np.convolve(np.pad(yb,3,'edge'),np.ones(7)/7,'valid'))[:,None]
+        def f(u,v,t,x=x,w_=w_,ph=ph,i=i,z1=z1,yb=yb):
+            z=z1+(-.0475-z1)*v; an=(u-.5)*np.pi; pul=1+.28*np.sin(v*11-t*7+ph*5)+.16*np.sin(v*23-t*11+ph); e=np.clip(v*9,.05,1)**.5
+            foot=1+1.6*np.clip((v-.88)/.12,0,1)**2; return x+w_*foot*e*np.sin(an)*(.85+.15*pul)+.0011*np.sin(v*7+ph*4+t*1.1),yb+.0003-.0017*np.cos(an)*pul*e,z
         o,g=grid(f'Thread{i}',18,60,f,wm); o.visible_shadow=False; G.append(g)
     rng=np.random.default_rng(12); me=ball('Bead',20); B=[]
     for i in range(46):
-        q=rng.uniform(-.047,.040); off=rng.normal(0,.010); r=rng.uniform(.0006,.0022); x=q+off*.7; z=q-off*.7-.001; y=-.0146 if (x<0 or z<0) else -.0003
-        if x>.05 or z<-.047: continue
-        o=ob(f'b{i}',me if i==0 else me.copy(),wm); o.visible_shadow=False; mv=rng.random()<.35 and y<-.01; B.append((o,x,y,z,r,rng.random()*2,mv,rng.uniform(.8,1.4)))
-    air=airmat('AirBad','ffb48c',1.5,.5,.8); P=[]
-    for i in range(34):
-        s=np.linspace(0,1,70); q=rng.uniform(-.044,.042); d=rng.normal(0,.5,2); y=.035-.25*s; k=np.clip(-(y+.016),0,1); P.append(np.stack([q+(d[0]*.55-.10)*k+.012*np.sin(s*5+i)*k*4,y,q+.0015+(np.abs(d[1])*.6+.10)*k+.010*np.sin(s*4+i*2)*k*4],1))
-    tubes('Leak',P,.00022,air,6)
+        q=rng.uniform(-.047,.040); off=abs(rng.normal(0,.010)); off=off+.0065 if rng.random()<.62 else -off-.0100; r=rng.uniform(.0006,.0022); x=q+off*.7; z=q-off*.7-.001
+        if x>.05 or z<-.046 or x<-.049 or z>.05: continue
+        y=face(x,z)
+        o=ob(f'b{i}',me if i==0 else me.copy(),wm); o.visible_shadow=False; mv=rng.random()<.35 and off>0 and z<-.004; B.append((o,x,y,z,r,rng.random()*2,mv,rng.uniform(.8,1.4)))
+    air=airmat('AirBad','ffc7a0',1.3,.26,.8); P=[]
+    for i in range(16):   # draught: leaves the joint together, bends up and into the room
+        s=np.linspace(0,1,90); q=rng.uniform(-.044,.040); d=rng.normal(0,.5,2); y=.004-.20*s; k=np.clip(-(y+.006),0,1)**1.7*3.2; P.append(np.stack([q+.0005+(d[0]*.30-.30)*k+.010*np.sin(s*6+i)*k*3,y,q+.0012+(d[1]*.22+.42)*k+.008*np.sin(s*5+i*2)*k*3],1))
+    tubes('Leak',P,.00013,air,6)
     def upd(t,op):
         mset(air,T=t,OP=op); [g(t) for g in G]
         for o,x,y,z,r,ph,mv,sq in B:
@@ -97,24 +110,25 @@ def finish(upd,anch=None):
     run(shot,N/25,upd)
 # ---------- a: one take ----------
 if base=='a':
-    S=apt.build('storm'); O('Sash_R').location.x=0; out=storm_out(); fl=flash([5.2+17/25],.8); S['a1'][0]=1.55; S['a2'][0]=1.35
+    S=apt.build('storm'); O('Sash_R').location.x=0; out=storm_out(2100,.50,2.3); sc.world.node_tree.nodes['Seen'].inputs[1].default_value*=1.5; fl=flash([5.2+17/25],.8); S['a1'][0]=1.9; S['a2'][0]=2.05
     wat=sill_water(-.045,1.46); bad=bad_corner(); moon=S['moon']
-    K=[(area('K2',(.1,-1.1,.75),(.8,-.1,-.05),1,'bcd4ff',1.3,.8),7.,10,40),(area('K3',(1.9,.05,.30),(.8,-.12,-.05),1,'ffc48a',.14),7.,10,40),(area('G1',(.42,-.42,.40),(0,0,0),1,'ffd9ae',.30,.22),2.6,50,84),(area('G2',(-.10,-.34,.16),(0,0,0),1,'c6dcff',.05,.22),.55,50,84)]
+    K=[(area('K2',(.1,-1.1,.75),(.8,-.1,-.05),1,'d6e2ff',1.3,.8,spec=0),7.,10,40),(area('K2s',(.35,-1.5,.95),(.75,-.1,-.05),1,'ffd2a0',1.1,.06),.7,10,40),(area('K3',(1.9,.05,.30),(.8,-.12,-.05),1,'ffc48a',.14),7.,10,40),(area('G1',(.42,-.42,.40),(0,0,0),1,'ffd9ae',.30,.22),2.6,50,84),(area('G2',(-.10,-.34,.16),(0,0,0),1,'c6dcff',.05,.22),.55,50,84)]
     J=Vector((.0165,0,.0165)); d_=cam(26,2.6,.0006); k0=eio(-.8,6.0,5.2)
     def st(f,loc,tgt,foc,lens,fs,sh=0): l,q=Vector(loc),Vector(tgt); return f,q,(l-q).normalized(),(l-q).length,Vector(foc),lens,fs,sh
     def st2(f,dr,dist,tgt,foc,lens,fs,sh=0): return f,Vector(tgt),Vector(dr).normalized(),dist,Vector(foc),lens,fs,sh
-    if not TALL: ST=[st(0,v3((1.95,-4.55,.34),(1.45,-3.75,.36),k0),v3((.52,0,.06),(.78,0,.24),k0),(.84,-.1,.4),26,2.6),st(46,(1.22,-.602,.112),(.77,-.127,-.053),(.79,-.165,-.05),58,3.4),st2(88,(.46,-.86,.30),.31,(.016,-.01,.001),(-.004,-.012,-.002),60,11)]
-    else: ST=[st(0,(.86,-4.35,.12),(.86,0,.12),(.84,-.1,.4),33,2.6,-.125),st(46,(1.10,-.72,.21),(.72,-.16,-.105),(.75,-.165,-.05),56,3.6),st2(88,(.34,-.90,.30),.42,(-.002,-.01,-.030),(-.004,-.012,-.002),60,11)]
+    if not TALL: ST=[st(0,(1.80,-4.45,.35),(.50,0,.12),(.84,-.1,.4),26,2.6),st(46,(1.20,-.63,.165),(.84,-.12,.024),(.87,-.168,-.05),38,5.0),st2(88,(.46,-.86,.30),.31,(.016,-.01,.001),(-.004,-.012,-.002),60,11)]
+    else: hide('P_modern_coffee_table_02','P_wooden_bowl_01'); hide(*[f'B{i}{k}' for i in range(3) for k in 'absp']); ST=[st(0,(.86,-4.35,.12),(.86,0,.12),(.84,-.1,.4),31,2.6,-.155),st(46,(1.10,-.66,.22),(.84,-.15,-.015),(.88,-.168,-.05),40,5.0),st2(88,(.34,-.90,.30),.42,(-.002,-.01,-.030),(-.004,-.012,-.002),60,11)]
     DIP=-.16
     def path(f):
         if f>=88:
             _,q,n,L,fo,le,fs,sh=ST[2]; x=cl((f-88)/15); k=x**2.4; e=six(x*1.45); P=Vector((J.x,.040,J.z)); L2=L*(.012/L)**k; t_=q.lerp(P,e); n2=n.lerp(Vector((.03,-1,.02)),e).normalized(); return t_+n2*L2,t_,fo.lerp(J,e),le,fs*(L/L2)**1.3,sh
-        A,B=(ST[0],ST[1]) if f<=46 else (ST[1],ST[2]); k=six((f-A[0])/(B[0]-A[0])); t_=A[1].lerp(B[1],k); L=math.exp(lerp(math.log(A[3]),math.log(B[3]),k)); n=A[2].lerp(B[2],k).normalized(); loc=t_+n*L
+        A,B=(ST[0],ST[1]) if f<=46 else (ST[1],ST[2]); x=(f-A[0])/(B[0]-A[0]); k=.65*six(x)+.35*ss(0,1,x); t_=A[1].lerp(B[1],k); L=math.exp(lerp(math.log(A[3]),math.log(B[3]),k)); n=A[2].lerp(B[2],k).normalized(); loc=t_+n*L
         if f<=46: loc.z+=DIP*4*k*(1-k)
+        else: loc=t_+n*L*(1+.9*(4*k*(1-k))**1.5)   # drift back while passing along the sill, so the picture never rushes
         return loc,t_,A[4].lerp(B[4],k),math.exp(lerp(math.log(A[5]),math.log(B[5]),k)),math.exp(lerp(math.log(A[6]),math.log(B[6]),k)),lerp(A[7],B[7],k)
     ex0=sc.view_settings.exposure
     def upd(t):
-        f=t*25; T=5.2+t; S['upd'](T); out(T); fl(T); wat(1.0+t); bad(1+t,.42*ss(56,80,f)*(1-ss(93,100,f))); moon.data.energy=lerp(1100,420,ss(6,40,f))
+        f=t*25; T=5.2+t; S['upd'](T); out(T); fl(T); wat(1.0+t); bad(1+t,.26*ss(56,80,f)*(1-ss(93,100,f))); moon.data.energy=lerp(1100,240,ss(6,40,f))
         for o,e,f0,f1 in K: o.data.energy=e*ss(f0,f1,f)
         loc,tg,fo,le,fs,sh=path(f); look(loc,tg,fo,le); d_.shift_y=sh; d_.dof.aperture_fstop=min(fs,900); sc.view_settings.exposure=ex0-14*ss(99,103.4,f)
         if f>=103.9: sc.view_settings.exposure=-32
@@ -124,16 +138,21 @@ if base in('c','calm'):
     day=base=='calm'; S=apt.build('day' if day else 'storm',gust=0 if day else 1.); O('Sash_L').location.x=0; hide('P_modern_ceiling_lamp_01')
     cam(34 if TALL else 38,4.0); L_,T_=((.825,-3.9,.30),(.825,0,.42)) if TALL else ((1.02,-3.05,.42),(1.02,0,.62)); TE=1.9
     if day:
-        gl=mat('TeaGlass','ffffff',.02,0,Transmission_Weight=1.,IOR=1.45); tea=mat('Tea','7a2c08',.05,0,Transmission_Weight=.75,IOR=1.33); c=(.36,-.105,-.048); lathe('Saucer',[(0,0),(.045,.002),(.062,.010),(.060,.012),(.044,.005),(0,.004)],c,mat('SaucerM','eee9df',.2,Coat_Weight=.5)); g=lathe('Glass',[(0,.007),(.024,.008),(.027,.03),(.024,.055),(.031,.088),(.0295,.088),(.0222,.055),(.025,.03),(.022,.011),(0,.010)],c,gl); g.visible_shadow=False; tt=lathe('TeaIn',[(0,.0105),(.0218,.0115),(.0246,.03),(.0219,.055),(.0262,.074),(0,.074)],c,tea); tt.visible_shadow=False; out=lambda t:None
-    else: out=storm_out(1700,.30,1.6); area('Warm',(-.6,-3.6,1.6),(.6,-.4,.2),34,'ffcf9a',1.6,spec=.2)
+        gl=mat('TeaGlass','ffffff',.02,0,Transmission_Weight=1.,IOR=1.45); tea=mat('Tea','a8480f',.05,0,Transmission_Weight=.85,IOR=1.33); c=(.36,-.105,-.048); lathe('Saucer',[(0,0),(.045,.002),(.062,.010),(.060,.012),(.044,.005),(0,.004)],c,mat('SaucerM','eee9df',.2,Coat_Weight=.5)); g=lathe('Glass',[(0,.007),(.024,.008),(.027,.03),(.024,.055),(.031,.088),(.0295,.088),(.0222,.055),(.025,.03),(.022,.011),(0,.010)],c,gl); g.visible_shadow=False; tt=lathe('TeaIn',[(0,.0105),(.0218,.0115),(.0246,.03),(.0219,.055),(.0262,.074),(0,.074)],c,tea); tt.visible_shadow=False; out=lambda t:None; vw=sc.view_settings; vw.exposure-=.42; O('Bounce').data.color=lin('ffe2bd')[:3]; O('Bounce').data.energy*=.75
+        im=D.images['Skyline']; w_,h_=im.size; px=np.empty(w_*h_*4,np.float32); im.pixels.foreach_get(px); px=px.reshape(h_,w_,4); fy=np.fft.fftfreq(h_)[:,None]; fx=np.fft.rfftfreq(w_)[None]; G_=np.exp(-2*(math.pi*7)**2*(fx*fx+fy*fy))
+        for q in range(3): px[...,q]=np.clip(np.fft.irfft2(np.fft.rfft2(px[...,q])*G_,(h_,w_)),0,1)*.52+(1.,.93,.80)[q]*.48   # morning haze, soft with distance
+        i2=bpy.data.images.new('SkylineSoft',w_,h_); i2.pixels.foreach_set(px.ravel()); i2.pack(); next(q for q in D.materials['SkyM'].node_tree.nodes if q.type=='TEX_IMAGE').image=i2; O('Skyline').location.x+=2.7
+        sl=D.lights.new('SunIn','SPOT'); sl.energy=5200; sl.color=lin('ffc98a')[:3]; sl.shadow_soft_size=.006; sl.spot_size=math.radians(40); sl.spot_blend=.2; so=D.objects.new('SunIn',sl); sc.collection.objects.link(so); so.location=(-1.7,-4.7,1.55); aim(so,(1.75,-.1,.50)); so.visible_glossy=False; bpy.context.view_layer.update(); Mx=so.matrix_world.copy(); gb=mat('Gobo','000000',1.)
+        for i,(x0,x1,y0,y1) in enumerate(((-.6,.6,.115,.6),(-.6,.6,-.6,-.115),(-.6,-.085,-.12,.12),(.085,.6,-.12,.12),(-.006,.006,-.12,.12),(-.09,.09,.030,.040))): o=mesh(f'Gobo{i}',[Mx@Vector((x,y,-1.)) for x,y in((x0,y0),(x1,y0),(x1,y1),(x0,y1))],[(0,1,2,3)],gb,False); o.visible_camera=False; o.visible_diffuse=False; o.visible_glossy=False
+    else: out=storm_out(1700,.30,1.6); area('Warm',(-.6,-3.6,1.6),(.6,-.4,.2),26,'ffd6a8',1.6,spec=.2); sm=rainmat(.30,s=1.5); _,sp=rain(170,.95,1.62,-.75,.12,-.06,1.12,sm,speed=6.,ln=.10,w=.0009,wind=(-1.6,-4.5),seed=5); smx=next(q for q in sm.node_tree.nodes if q.type=='MIX_SHADER')
     def upd(t):
         q=1. if day else cl(t*25/47); op=1-q; O('Sash_R').location.x=-.45*op; g=op**.85 if op>0 else 0
-        if not day: S['a1'][0]=.95*g; S['a2'][0]=1.45*g
+        if not day: S['a1'][0]=.95*g; S['a2'][0]=1.55*g; sp(t+3); smx.inputs[0].default_value=.28*op
         S['upd'](TE if day else TE-1.88+t); out(t+3); look(L_,T_,(W/2,0,.6))
     finish(upd,{})
 # ---------- cb / cg: ordinary against ours, one locked frame ----------
 if base in('cb','cg'):
-    bad_=base=='cb'; S=apt.build('storm',gust=1.); O('Sash_R').location.x=0; out=storm_out(1700,.30,1.6); hide('P_modern_ceiling_lamp_01'); cam(24,4.5); w0=2*math.pi/PER; pap=mat('Paper','efe9dc',.8); lp=O('LampP').data; lp.energy=95 if bad_ else 190; area('Warm',(-.6,-3.8,1.5),(.7,-.4,-.2),24 if bad_ else 40,'ffcf9a' if not bad_ else 'e9dcc8',1.6,spec=.2)
+    bad_=base=='cb'; S=apt.build('storm',gust=1.); O('Sash_R').location.x=0; out=storm_out(1700,.30,1.6); hide('P_modern_ceiling_lamp_01','Rug'); cam(24,4.5); w0=2*math.pi/PER; pap=mat('Paper','efe9dc',.8); lp=O('LampP').data; lp.energy=95 if bad_ else 190; area('Warm',(-.6,-3.8,1.5),(.7,-.4,-.2),24 if bad_ else 40,'ffcf9a' if not bad_ else 'e9dcc8',1.6,spec=.2)
     def cur(x0,x1,side,seed,A,n=9):   # the flat's curtains again, but every motion repeats after 48 frames
         o=O('Curtain'+str(seed)); u,v=np.meshgrid(np.linspace(0,1,260),np.linspace(0,1,70))
         def f(t):
@@ -145,8 +164,11 @@ if base in('cb','cg'):
     if bad_:
         wat=sill_water(loop=True)
         def pd(u,v,t):
-            an=u*2*np.pi; r=(1+.16*np.sin(an*3+1)+.10*np.sin(an*5+2.4)+.05*np.sin(an*9+.6))*v; x=.80+.78*r*np.cos(an); y=-.40+.33*r*np.sin(an); rp=sum(np.exp(-((x-c)**2+(y+.176)**2)/.02)*np.sin(np.hypot(x-c,y+.176)*150-2*w0*t+i) for i,c in enumerate((.33,.62,.93,1.17))); return x,y,FZ+.0008+.0030*np.sqrt(np.clip(1-v**8,0,1))+.0005*rp*(1-v**4)
-        po,pud=grid('Puddle',220,60,pd,film_mat('PudM','9aa0a4',14)); po.visible_shadow=False
+            an=u*2*np.pi; r=(1+.20*np.sin(an*3+1)+.13*np.sin(an*5+2.4)+.08*np.sin(an*9+.6)+.05*np.sin(an*17+2))*v; x=.80+.78*r*np.cos(an); y=-.40+.33*r*np.sin(an); rp=sum(np.exp(-((x-c)**2+(y+.176)**2)/.02)*np.sin(np.hypot(x-c,y+.176)*150-2*w0*t+i) for i,c in enumerate((.33,.62,.93,1.17))); return x,y,FZ+.0008+.0030*np.sqrt(np.clip(1-v**8,0,1))+.0005*rp*(1-v**4)
+        pm=film_mat('PudM','8d8a86',14); next(q for q in pm.node_tree.nodes if q.type=='LAYER_WEIGHT').inputs[0].default_value=.16; po,pud=grid('Puddle',220,60,pd,pm); po.visible_shadow=False; r2=np.random.default_rng(5); bl=ball('Spat',16)
+        for i in range(60):
+            an=r2.uniform(0,6.283); rr=1.08+abs(r2.normal(0,.22)); q=r2.uniform(.004,.020)*(1.3-.5*min(1.4,rr)); y=-.40+.36*rr*math.sin(an)
+            if y<-.03: o=ob(f'Spat{i}',bl if i==0 else bl.copy(),pm); o.scale=(q*1.2,q,.0022); o.location=(.80+.84*rr*math.cos(an),y,FZ+.0008); o.visible_shadow=False
         for i,(x,y,z,r) in enumerate(((-.62,-1.05,FZ,.5),(-.15,-1.42,FZ,2.1),(1.62,-1.22,FZ,1.1),(1.05,-1.30,FZ,3.4),(-1.05,-1.55,FZ,.1))): PG.append((x,y,z+.004,r,1))
     else:
         for i in range(5): PG.append((tab[0]+.10,tab[1]-.135,tab[2]+.0012*i,.12+.03*(i%3),0))

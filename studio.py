@@ -128,17 +128,17 @@ def light(c,s,g):
         o.location=c+d*s; aim(o,c); o.data.size=sx*s; o.data.size_y=sy*s; o.data.energy=e*s*s*g.get(k,1)*g['all']
     q=FM.node_tree.nodes['C'].inputs; q[0].default_value=c.x; q[1].default_value=c.y; r=FM.node_tree.nodes['R']; r.inputs[1].default_value=.35*s; r.inputs[2].default_value=2.6*s; r.inputs[3].default_value=g['fl']
 # ---------- camera: one key per stop; between them a single eased arc that leans back into the dark ----------
-def K_(f,foc,dl,dt,lens,fs,s,shift=(.13,0),pl=1.,pshift=-.13,bow=(0,0,0),pd=None,gain=1.,lc=None):
-    foc=Vector(foc); return dict(f=f,foc=foc,loc=foc+(Vector(pd or dl)*pl if P else Vector(dl)),tgt=foc+Vector(dt),lens=lens*(.62 if P else 1),fs=fs,s=s,sh=(0,pshift) if P else shift,bow=Vector(bow),gain=gain,lc=Vector(lc) if lc else foc)
+def K_(f,foc,dl,dt,lens,fs,s,shift=(.13,0),pl=1.,pshift=-.13,pside=.045,bow=(0,0,0),pd=None,gain=1.,lc=None):
+    foc=Vector(foc); return dict(f=f,foc=foc,loc=foc+(Vector(pd or dl)*pl if P else Vector(dl)),tgt=foc+Vector(dt),lens=lens*(.62 if P else 1),fs=fs,s=s,sh=(pside,pshift) if P else shift,bow=Vector(bow),gain=gain,lc=Vector(lc) if lc else foc)
 C0=Vector((.82,-.05,.68)); WO=Vector((XW,YW,ZW))
-KEY=[K_(0,(.95,-.30,.50),(-.32,-.55,.02),(0,0,0),42,2.8,1.15,(0,0),lc=C0,pshift=0),
- K_(22,C0,(-3.0,-3.95,1.20),(-.02,0,.06),42,4,1.25,(.10,0),pl=.98,pshift=-.10,bow=(-.2,-.3,.1),gain=1.5),
+KEY=[K_(0,(.95,-.30,.50),(-.32,-.55,.02),(0,0,0),42,2.8,1.15,(0,0),lc=C0,pshift=0,pside=0),
+ K_(22,C0,(-3.0,-3.95,1.20),(-.02,0,.06),42,4,1.25,(.10,0),pl=.98,pshift=-.10,pside=0,bow=(-.2,-.3,.1),gain=1.5),
  K_(54,(3.2,Y0+.075,.090),(-.50,-.40,.21),(.05,0,.008),58,8,.42,pl=1.2,bow=(-.2,-.55,.30)),
  K_(86,(3.85,Y3+.037,.142),(-.36,-.30,.15),(.012,0,.006),58,10,.34,pl=1.05,bow=(0,-.42,.13)),
  K_(114,(4.62,Y4-.0135,.046),(-.30,-.41,.215),(.01,0,.018),50,8,.40,pl=1.05,bow=(0,-.42,.13)),
  K_(142,(5.28,Y5+.03,.066),(-.22,-.48,.17),(.0,0,.0),54,8,.42,pl=1.05,bow=(0,-.40,.12)),
  K_(172,(5.9,Y6+.036,.054),(-.27,-.23,.085),(.012,0,.006),70,10,.30,pl=1.05,bow=(0,-.42,.13)),
- K_(202,WO+Vector((W+.010,-.014,-.010)),(-.17,-.60,.19),(-.02,0,.03),66,7,.46,pl=1.05,bow=(0,-.75,.22),gain=1.25),
+ K_(202,WO+Vector((W+.010,-.014,-.010)),(.19,-.56,.26),(-.02,0,.022),62,8,.46,pl=1.3,bow=(-.25,-.75,.22),gain=1.25),
  dict(f=232,foc=WO+Vector((1.02,0,.62)),loc=WO+Vector((.825,-3.9,.30) if P else (1.02,-3.05,.42)),tgt=WO+Vector((.825,0,.42) if P else (1.02,0,.62)),lens=34 if P else 38,fs=5.6,s=1.2,sh=(0,0),bow=Vector((0,-.1,0)),gain=1.75,lc=WO+Vector((.82,0,.66)))]
 kit.camera(42,4); CAM=kit.CAM; CAM.data.sensor_width=36; CAM.data.sensor_height=36
 if P: CAM.data.sensor_fit='VERTICAL'
@@ -155,7 +155,7 @@ def upd(t):
     for o in WIN: o.hide_render=not wv or (late and o.name in SHU)
     for o,d,t0,t1 in EX: o.location=BASE[o.name]+d*(0 if late else 1.06-.06*ss(0,22,f) if f<=22 else seat(t0,t1,f))
     O('Sash_R').location.x=OPEN if late else 0
-    if late: k=seat(180,199,f); BAR['B'].location=BASE['Bar_B']+Vector((-.085,0,0))*k+Vector((-.0003,0,0)); BAR['R'].location=BASE['Bar_R']+Vector((0,0,.085))*k+Vector((0,0,.0003))
+    if late: k=(lerp(.10,.011,sm((f-178)/20)) if f<205 else .011*seat(205,213,f))/.085; BAR['B'].location=BASE['Bar_B']+Vector((-.085,0,0))*k+Vector((-.0003,0,0)); BAR['R'].location=BASE['Bar_R']+Vector((0,0,.085))*k+Vector((0,0,.0003))
     rv=24<=f<=203; [s.show(rv) for s in ROW]; FLOOR.hide_render=f<36
     if rv:
         off(S2.m['Sash_L'],(0,0,.20),seat(37,50,f)); off(S2.m['Sash_S'],(0,0,.27),seat(35,48,f)); off(S2.m['Sash_R'],(0,0,.13),seat(39,52,f))
