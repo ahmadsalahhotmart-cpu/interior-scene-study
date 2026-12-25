@@ -132,7 +132,7 @@ if base=='a':
         for o,e,f0,f1 in K: o.data.energy=e*ss(f0,f1,f)
         loc,tg,fo,le,fs,sh=path(f); look(loc,tg,fo,le); d_.shift_y=sh; d_.dof.aperture_fstop=min(fs,900); sc.view_settings.exposure=ex0-14*ss(99,103.4,f)
         if f>=103.9: sc.view_settings.exposure=-32
-    finish(upd,{'water':(46,{'sill':(.73,-.165,-.047)}),'gap':(88,{'joint':(-.016,-.015,-.016)})})
+    finish(upd,{'water':(46,{'sill':(.90,-.150,-.046)}),'gap':(88,{'joint':(-.016,-.015,-.016)})})
 # ---------- c / calm: the locked camera of the closing ----------
 if base in('c','calm'):
     day=base=='calm'; S=apt.build('day' if day else 'storm',gust=0 if day else 1.); O('Sash_L').location.x=0; hide('P_modern_ceiling_lamp_01')

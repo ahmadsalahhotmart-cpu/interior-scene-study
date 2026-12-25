@@ -1,0 +1,27 @@
+name: pack3
+run-name: "pack3 ${{ inputs.note }}"
+on:
+  workflow_dispatch:
+    inputs:
+      runs: {description: 'film3 run ids, oldest first', required: true}
+      final: {description: '--final or empty', default: ''}
+      note: {description: label, default: ''}
+permissions: {contents: read, actions: read}
+jobs:
+  pack:
+    runs-on: ubuntu-latest
+    env: {GH_TOKEN: "${{ github.token }}", RUNS: "${{ inputs.runs }}", FIN: "${{ inputs.final }}"}
+    steps:
+      - uses: actions/checkout@v4
+      - {id: b, uses: actions/cache@v4, with: {path: ~/blender, key: blender-5.3.0}}
+      - {uses: actions/cache@v4, with: {path: assets, key: "assets-${{ hashFiles('assets.py') }}"}}
+      - run: (sudo apt-get update -qq && sudo apt-get install -y -qq libxi6 libxxf86vm1 libxfixes3 libxrender1 libgl1 libegl1 libxkbcommon0 libsm6 libice6 ffmpeg && pip install -q pillow numpy) >/dev/null
+      - name: labels
+        run: mkdir -p fr; for q in "room.py a" "room.py aP" "studio.py b" "studio.py bP"; do LAB=1 OUT=$PWD/lab ~/blender/blender -b --factory-startup -P ${q% *} -- ${q#* } 2>&1 | grep -E "Error|labels" || true; done; find lab -name 'labels_*.json' -exec cp {} fr/ \; ; ls fr
+      - name: frames
+        run: |
+          for r in $RUNS; do mkdir -p dl/$r; gh run download $r -D dl/$r; find dl/$r -name '*.mp4' | while read f; do n=$(basename "$f" .mp4); s=${n%_*}; k=$((10#${n##*_})); mkdir -p fr/$s; ffmpeg -nostdin -v error -y -i "$f" -vf scale=in_range=pc:out_range=pc -start_number $k -q:v 1 "fr/$s/%04d.jpg"; done; done
+          for s in fr/*/; do echo "$s $(ls $s | wc -l)"; done
+      - run: OUTM=$PWD/media python3 assemble.py fr $FIN && du -sh media
+      - uses: actions/upload-artifact@v4
+        with: {name: media, path: media, retention-days: 7, compression-level: 0}
