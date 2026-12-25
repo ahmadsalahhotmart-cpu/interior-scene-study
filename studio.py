@@ -51,7 +51,7 @@ class Sample:
         for q in o: q.parent=s.root; s.x.append(q)
     def show(s,on):
         for o in list(s.m.values())+s.x: o.hide_render=not on
-Y0=-2.5; Y3,Y4,Y5,Y6,YW=(Y0-.26*i for i in(1,2,3,4,5)); XW=5.3; ZW=.052
+Y0=-2.62; Y3,Y4,Y5,Y6,YW=(Y0-.26*i for i in(1,2,3,4,5)); XW=5.3; ZW=.052
 S2=Sample('sec',('Frame','Sash_L','Sash_R','Sash_S'),.62,1.06,.30,lambda m:setattr(m['Sash_R'],'location',Vector((-.30,0,0)))); S2.root.location=(2.0-.62,Y0,0)
 S3=Sample('tape',('Frame','Sash_R'),.98,1.34,.30); S3.root.location=(2.65-.98,Y3,0)
 S4=Sample('sil',('Frame','Casing','Sash_R'),.55,1.20,.26); S4.root.location=(3.42-.86,Y4,.092)
