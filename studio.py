@@ -17,17 +17,17 @@ def backdrop():
     nt=sc.world.node_tree; nt.nodes.clear(); N=nt.nodes.new; L=nt.links.new; tc=N('ShaderNodeTexCoord'); mp=N('ShaderNodeMapping'); cx,cy=(.5,.62) if P else (.40,.54); sx,sy=(1.25,.95) if P else (1.0,.95)
     mp.inputs['Location'].default_value=(-cx*sx,-cy*sy,0); mp.inputs['Scale'].default_value=(sx,sy,0); L(tc.outputs['Window'],mp.inputs[0]); ln=N('ShaderNodeVectorMath'); ln.operation='LENGTH'; L(mp.outputs[0],ln.inputs[0])
     r=N('ShaderNodeMapRange'); r.interpolation_type='SMOOTHERSTEP'; r.inputs[1].default_value=0; r.inputs[2].default_value=.72; r.inputs[3].default_value=1; r.inputs[4].default_value=0; L(ln.outputs['Value'],r.inputs[0])
-    x=N('ShaderNodeMix'); x.data_type='RGBA'; L(r.outputs[0],x.inputs[0]); x.inputs[6].default_value=lin('0b0e12'); x.inputs[7].default_value=lin('343b43')
-    seen=N('ShaderNodeBackground'); seen.name='Seen'; L(x.outputs[2],seen.inputs[0]); lit=N('ShaderNodeBackground'); lit.name='Lit'; lit.inputs[0].default_value=lin('9fb4cc'); lit.inputs[1].default_value=.02
+    x=N('ShaderNodeMix'); x.data_type='RGBA'; L(r.outputs[0],x.inputs[0]); x.inputs[6].default_value=lin('0b0e12'); x.inputs[7].default_value=lin('30353b')
+    seen=N('ShaderNodeBackground'); seen.name='Seen'; L(x.outputs[2],seen.inputs[0]); lit=N('ShaderNodeBackground'); lit.name='Lit'; lit.inputs[0].default_value=lin('9fb4cc'); lit.inputs[1].default_value=.05
     lp=N('ShaderNodeLightPath'); mx=N('ShaderNodeMixShader'); L(lp.outputs['Is Camera Ray'],mx.inputs[0]); L(lit.outputs[0],mx.inputs[1]); L(seen.outputs[0],mx.inputs[2]); o=N('ShaderNodeOutputWorld'); L(mx.outputs[0],o.inputs[0]); sc.world.cycles.sampling_method='NONE'
     return seen,lit
 SEEN,LIT=backdrop()
 def floor_mat():
     """Satin graphite that dissolves into the backdrop away from the light."""
-    m=mat('Floor','24282d',.34,0,Coat_Weight=.25,Coat_Roughness=.18); nt=m.node_tree; N=nt.nodes.new; L=nt.links.new; g=N('ShaderNodeNewGeometry'); c=N('ShaderNodeCombineXYZ'); c.name='C'; d=N('ShaderNodeVectorMath'); d.operation='DISTANCE'; L(g.outputs['Position'],d.inputs[0]); L(c.outputs[0],d.inputs[1])
+    m=mat('Floor','26292d',.30,0,Specular_IOR_Level=.45); nt=m.node_tree; N=nt.nodes.new; L=nt.links.new; g=N('ShaderNodeNewGeometry'); c=N('ShaderNodeCombineXYZ'); c.name='C'; d=N('ShaderNodeVectorMath'); d.operation='DISTANCE'; L(g.outputs['Position'],d.inputs[0]); L(c.outputs[0],d.inputs[1])
     r=N('ShaderNodeMapRange'); r.name='R'; r.interpolation_type='SMOOTHERSTEP'; r.inputs[3].default_value=1; r.inputs[4].default_value=0; L(d.outputs['Value'],r.inputs[0]); mx=N('ShaderNodeMixShader'); t=N('ShaderNodeBsdfTransparent'); o=next(n for n in nt.nodes if n.type=='OUTPUT_MATERIAL'); L(r.outputs[0],mx.inputs[0]); L(t.outputs[0],mx.inputs[1]); L(bsdf(m).outputs[0],mx.inputs[2]); L(mx.outputs[0],o.inputs[0])
     n=N('ShaderNodeTexNoise'); n.inputs['Scale'].default_value=900; n.inputs['Detail'].default_value=2; L(g.outputs['Position'],n.inputs['Vector']); bp=N('ShaderNodeBump'); bp.inputs['Strength'].default_value=.06; bp.inputs['Distance'].default_value=.0004; L(n.outputs[0],bp.inputs['Height']); L(bp.outputs[0],bsdf(m).inputs['Normal']); return m
-FM=floor_mat(); FLOOR=mesh('Floor',[(1,-6,0),(12,-6,0),(12,2,0),(1,2,0)],[(0,1,2,3)],FM,False)
+FM=floor_mat(); FLOOR=mesh('Floor',[(-4,-9,0),(14,-9,0),(14,4,0),(-4,4,0)],[(0,1,2,3)],FM,False)
 # ---------- copies of the window for the close views ----------
 for s in('Sash_R','Sash_L','Sash_S'): O(s).location.x=0
 bpy.context.view_layer.update()
@@ -51,12 +51,12 @@ class Sample:
         for q in o: q.parent=s.root; s.x.append(q)
     def show(s,on):
         for o in list(s.m.values())+s.x: o.hide_render=not on
-Y0=-2.2; XW=6.5; ZW=.052
+Y0=-2.2; Y3,Y4,Y5,Y6,YW=(Y0-.26*i for i in(1,2,3,4,5)); XW=6.5; ZW=.052
 S2=Sample('sec',('Frame','Sash_L','Sash_R','Sash_S'),.62,1.06,.30,lambda m:setattr(m['Sash_R'],'location',Vector((-.30,0,0)))); S2.root.location=(3.2-.62,Y0,0)
-S3=Sample('tape',('Frame','Sash_R'),.98,1.34,.30); S3.root.location=(3.85-.98,Y0,0)
-S4=Sample('sil',('Frame','Casing','Sash_R'),.55,1.20,.26); S4.root.location=(4.62-.86,Y0,.092)
-S5=Sample('drain',('Frame','Sash_L','Sash_S'),.60,1.05,.24); S5.root.location=(5.28+.825,Y0+.25,.076); S5.root.rotation_euler=(0,0,math.pi)
-S6=Sample('foot',('Frame','Sash_R'),.98,1.34,.24); S6.root.location=(5.9-.98,Y0,0)
+S3=Sample('tape',('Frame','Sash_R'),.98,1.34,.30); S3.root.location=(3.85-.98,Y3,0)
+S4=Sample('sil',('Frame','Casing','Sash_R'),.55,1.20,.26); S4.root.location=(4.62-.86,Y4,.092)
+S5=Sample('drain',('Frame','Sash_L','Sash_S'),.60,1.05,.24); S5.root.location=(5.28+.825,Y5+.25,.076); S5.root.rotation_euler=(0,0,math.pi)
+S6=Sample('foot',('Frame','Sash_R'),.98,1.34,.24); S6.root.location=(5.9-.98,Y6,0)
 ROW=[S2,S3,S4,S5,S6]
 # tape
 y0=.020; tp=mat('Tape','f1efe8',.55); ln=mat('Liner','b5322c',.35,0,Coat_Weight=.4); m2=mat('Rubber2','1d1f23',.40,0,Coat_Weight=.25)
@@ -70,8 +70,10 @@ def off(o,d,k):
     if o.name not in B: B[o.name]=o.location.copy()
     o.location=B[o.name]+Vector(d)*k
 # silicone
-try: marble=pbr('Marble','marble_01',2.4,coord='World',bump=.15,rough=.4,val=1.0,sat=.5)
-except Exception as x_: print('marble',x_); marble=mat('Marble2','cfc8bd',.25)
+def stone():
+    """Honed pale marble with soft grey veins."""
+    m=mat('Stone','d6d2cb',.24,0,Coat_Weight=.15); nt=m.node_tree; N=nt.nodes.new; L=nt.links.new; g=N('ShaderNodeNewGeometry'); n=N('ShaderNodeTexNoise'); n.inputs['Scale'].default_value=5; n.inputs['Detail'].default_value=9; n.inputs['Roughness'].default_value=.62; n.inputs['Distortion'].default_value=1.6; L(g.outputs['Position'],n.inputs['Vector']); c=N('ShaderNodeValToRGB'); e=c.color_ramp.elements; e[0].position=.36; e[0].color=lin('c9c5be'); e[1].position=.62; e[1].color=lin('d9d5ce'); q=e.new(.50); q.color=lin('b3b0ab'); q=e.new(.475); q.color=lin('d8d4cd'); q=e.new(.525); q.color=lin('d8d4cd'); L(n.outputs[0],c.inputs[0]); L(c.outputs[0],bsdf(m).inputs['Base Color']); return m
+marble=stone()
 S4.add(box('Slab',.50,1.25,-.19,.03,-.092,-.0502,marble,.0025))
 sil=mat('Silicone','f4f2ec',.22,0,Subsurface_Weight=.25,Coat_Weight=.5); X0=.552; seg=14; n=420; aa=np.linspace(0,2*math.pi,seg,endpoint=False); uu=np.linspace(0,1,n); BF=[(i*seg+j,i*seg+(j+1)%seg,(i+1)*seg+(j+1)%seg,(i+1)*seg+j) for i in range(n-1) for j in range(seg)]
 head=lambda f: lerp(.60,.875,sm((f-90)/26))+.10*sm((f-116)/16)
@@ -95,7 +97,7 @@ for o in(ws,f1,f2,so): o.visible_shadow=False
 rng=np.random.default_rng(3); V=[];F=[]
 for y in(.0262,.0478):
     for i in range(4600): x=.981+rng.random()*.355; yy=y+rng.normal(0,.0017); l=rng.uniform(.0065,.0085); dx,dy=rng.normal(0,.0006,2); w=.00016; k=len(V); V+=[(x-w,yy,.0345),(x+w,yy,.0345),(x+dx,yy+dy,.0345-l)]; F.append((k,k+1,k+2))
-br=mesh('Bristles',V,F,mat('Bristle','9aa0ab',.6,Sheen_Weight=.5),False); ru=mat('Block','1d1f23',.44,0,Coat_Weight=.2); BL=[br,box('BlockA',.982,1.010,.0215,.0525,.0428,.076,ru,.0016,3),box('BlockB',.982,1.018,.0215,.0318,.0235,.034,ru,.0012,3),box('BlockC',.982,1.018,.0425,.0525,.0235,.034,ru,.0012,3)]
+br=mesh('Bristles',V,F,mat('Bristle','b4bac4',.6,Sheen_Weight=.5),False); ru=mat('Block','2b2e33',.44,0,Coat_Weight=.2); BL=[br,box('BlockA',.982,1.010,.0215,.0525,.0428,.076,ru,.0016,3),box('BlockB',.982,1.018,.0215,.0318,.0235,.034,ru,.0012,3),box('BlockC',.982,1.018,.0425,.0525,.0235,.034,ru,.0012,3)]
 for o in BL: o.parent=S6.m['Sash_R']; S6.x.append(o)
 # ---------- the whole window: casing sawn into four mitred bars, groups for the exploded view ----------
 trim=next(o for o in kids(O('Casing')) if o.type=='MESH'); BAR={}
@@ -118,41 +120,43 @@ ex(BAR.values(),(0,-1.02,0),31,45); BASE={o.name:o.location.copy() for o,*_ in E
 OPEN=-.45
 # ---------- light that travels with the eye ----------
 LT={}
-for k,o_,e,c,sx,sy in(('Key',(-1.15,-1.45,1.35),34,'ffdcb4',.9,.7),('Rim',(1.25,1.55,1.05),70,'cfe0ff',.28,1.7),('Strip',(.1,-.35,1.75),17,'f3f6ff',3.0,.16),('Side',(1.9,-1.1,.35),7,'b9cdea',.18,1.6)): LT[k]=(area(k,(0,0,0),(0,0,-1),e,c,sx,sy),Vector(o_),e,sx,sy)
+for k,o_,e,c,sx,sy in(('Key',(-1.15,-1.45,1.35),56,'ffe6cc',.9,.7),('Rim',(1.25,1.55,1.05),84,'cfe0ff',.28,1.7),('Strip',(.1,-.35,1.75),30,'f3f6ff',3.0,.16),('Side',(1.9,-1.1,.35),4,'b9cdea',.18,1.6),('Face',(-1.75,-.40,.30),15,'fbf3e8',.8,.6),('Card',(1.5,-1.95,.10),11,'cddaea',1.3,1.3)): LT[k]=(area(k,(0,0,0),(0,0,-1),e,c,sx,sy),Vector(o_),e,sx,sy)
+nofl=D.collections.new('NoFloor'); nofl.objects.link(FLOOR); nofl.collection_objects[0].light_linking.link_state='EXCLUDE'     # the rim must not glare in the floor
+for k in('Rim','Card','Side'): LT[k][0].light_linking.receiver_collection=nofl
 def light(c,s,g):
     for k,(o,d,e,sx,sy) in LT.items():
         o.location=c+d*s; aim(o,c); o.data.size=sx*s; o.data.size_y=sy*s; o.data.energy=e*s*s*g.get(k,1)*g['all']
-    q=FM.node_tree.nodes['C'].inputs; q[0].default_value=c.x; q[1].default_value=c.y; r=FM.node_tree.nodes['R']; r.inputs[1].default_value=.35*s; r.inputs[2].default_value=2.6*s
+    q=FM.node_tree.nodes['C'].inputs; q[0].default_value=c.x; q[1].default_value=c.y; r=FM.node_tree.nodes['R']; r.inputs[1].default_value=.35*s; r.inputs[2].default_value=2.6*s; r.inputs[3].default_value=g['fl']
 # ---------- camera: one key per stop; between them a single eased arc that leans back into the dark ----------
 def K_(f,foc,dl,dt,lens,fs,s,shift=(.13,0),pl=1.,pshift=-.13,bow=(0,0,0),pd=None,gain=1.,lc=None):
     foc=Vector(foc); return dict(f=f,foc=foc,loc=foc+(Vector(pd or dl)*pl if P else Vector(dl)),tgt=foc+Vector(dt),lens=lens*(.62 if P else 1),fs=fs,s=s,sh=(0,pshift) if P else shift,bow=Vector(bow),gain=gain,lc=Vector(lc) if lc else foc)
-C0=Vector((.82,-.05,.68)); WO=Vector((XW,Y0,ZW))
+C0=Vector((.82,-.05,.68)); WO=Vector((XW,YW,ZW))
 KEY=[K_(0,(.95,-.30,.50),(-.32,-.55,.02),(0,0,0),42,2.8,1.15,(0,0),lc=C0,pshift=0),
- K_(22,C0,(-2.75,-3.55,1.15),(0,0,-.02),42,4,1.25,(.10,0),pl=1.18,pshift=-.10,bow=(-.2,-.3,.1)),
- K_(54,(3.2,Y0+.075,.090),(-.50,-.40,.21),(.05,0,.008),58,11,.42,pl=1.05,bow=(-.2,-.75,.35)),
- K_(86,(3.85,Y0+.037,.142),(-.36,-.30,.15),(.012,0,.006),58,10,.34,pl=1.05,bow=(0,-.42,.13)),
- K_(114,(4.62,Y0-.0135,.046),(-.25,-.33,.17),(.0,0,.012),52,8,.36,pl=1.05,bow=(0,-.42,.13)),
- K_(142,(5.28,Y0+.03,.066),(-.22,-.48,.17),(.0,0,.0),54,8,.42,pl=1.05,bow=(0,-.40,.12)),
- K_(172,(5.9,Y0+.036,.046),(-.27,-.24,.075),(.012,0,.006),70,10,.30,pl=1.05,bow=(0,-.42,.13)),
- K_(202,WO+Vector((W+.012,-.014,-.012)),(-.26,-.66,.27),(0,0,.0),64,7,.52,pl=1.05,bow=(0,-.75,.22)),
- dict(f=232,foc=WO+Vector((1.02,0,.62)),loc=WO+Vector((.825,-3.9,.30) if P else (1.02,-3.05,.42)),tgt=WO+Vector((.825,0,.42) if P else (1.02,0,.62)),lens=34 if P else 38,fs=5.6,s=1.2,sh=(0,0),bow=Vector((0,-.1,0)),gain=1.,lc=WO+Vector((.82,0,.66)))]
+ K_(22,C0,(-3.0,-3.95,1.20),(-.02,0,.06),42,4,1.25,(.10,0),pl=.98,pshift=-.10,bow=(-.2,-.3,.1),gain=1.5),
+ K_(54,(3.2,Y0+.075,.090),(-.50,-.40,.21),(.05,0,.008),58,8,.42,pl=1.2,bow=(-.2,-.55,.30)),
+ K_(86,(3.85,Y3+.037,.142),(-.36,-.30,.15),(.012,0,.006),58,10,.34,pl=1.05,bow=(0,-.42,.13)),
+ K_(114,(4.62,Y4-.0135,.046),(-.30,-.41,.215),(.01,0,.018),50,8,.40,pl=1.05,bow=(0,-.42,.13)),
+ K_(142,(5.28,Y5+.03,.066),(-.22,-.48,.17),(.0,0,.0),54,8,.42,pl=1.05,bow=(0,-.40,.12)),
+ K_(172,(5.9,Y6+.036,.054),(-.27,-.23,.085),(.012,0,.006),70,10,.30,pl=1.05,bow=(0,-.42,.13)),
+ K_(202,WO+Vector((W+.010,-.014,-.010)),(-.17,-.60,.19),(-.02,0,.03),66,7,.46,pl=1.05,bow=(0,-.75,.22),gain=1.25),
+ dict(f=232,foc=WO+Vector((1.02,0,.62)),loc=WO+Vector((.825,-3.9,.30) if P else (1.02,-3.05,.42)),tgt=WO+Vector((.825,0,.42) if P else (1.02,0,.62)),lens=34 if P else 38,fs=5.6,s=1.2,sh=(0,0),bow=Vector((0,-.1,0)),gain=1.75,lc=WO+Vector((.82,0,.66)))]
 kit.camera(42,4); CAM=kit.CAM; CAM.data.sensor_width=36; CAM.data.sensor_height=36
 if P: CAM.data.sensor_fit='VERTICAL'
 gl_=lambda a_,b_,k:a_*(b_/a_)**k
 def eye(f):
     i=min(max(j for j in range(len(KEY)) if KEY[j]['f']<=f),len(KEY)-2); A,Z=KEY[i],KEY[i+1]; q=(f-A['f'])/(Z['f']-A['f']); k=.025*q+.975*sm(q)
     if i==0: k=1-(1-q)**2.6
-    bw=max(0,4*k*(1-k))**1.25; loc=A['loc'].lerp(Z['loc'],k)+Z['bow']*bw; tgt=A['tgt'].lerp(Z['tgt'],k); foc=A['foc'].lerp(Z['foc'],k)
+    bw=max(0,4*k*(1-k))**1.25; loc=A['loc'].lerp(Z['loc'],k)+Z['bow']*bw; kt=k if i==0 else .025*q+.975*sm(q*1.16); tgt=A['tgt'].lerp(Z['tgt'],kt); foc=A['foc'].lerp(Z['foc'],kt)
     CAM.data.shift_x=lerp(A['sh'][0],Z['sh'][0],k); CAM.data.shift_y=lerp(A['sh'][1],Z['sh'][1],k); CAM.data.dof.aperture_fstop=gl_(A['fs'],Z['fs'],k); look(loc,tgt,foc,gl_(A['lens'],Z['lens'],k))
-    s=gl_(A['s'],Z['s'],k)*(1+.35*bw*(0<i<len(KEY)-2)); on=ss(0,13,f); light(A['lc'].lerp(Z['lc'],k),s,dict(all=on*lerp(A['gain'],Z['gain'],k))); SEEN.inputs[1].default_value=on; LIT.inputs[1].default_value=.02*on
+    s=gl_(A['s'],Z['s'],k)*(1+.35*bw*(0<i<len(KEY)-2)); on=ss(0,13,f); light(A['lc'].lerp(Z['lc'],k),s,dict(all=on*lerp(A['gain'],Z['gain'],k),fl=ss(36,48,f))); SEEN.inputs[1].default_value=on; LIT.inputs[1].default_value=.05*on
 def upd(t):
     f=min(t*FPS,N_-1); late=f>=100
-    WR.location=(XW,Y0,ZW) if late else (0,0,0); wv=f<=49 or f>=175
+    WR.location=(XW,YW,ZW) if late else (0,0,0); wv=f<=49 or f>=175
     for o in WIN: o.hide_render=not wv or (late and o.name in SHU)
     for o,d,t0,t1 in EX: o.location=BASE[o.name]+d*(0 if late else 1.06-.06*ss(0,22,f) if f<=22 else seat(t0,t1,f))
     O('Sash_R').location.x=OPEN if late else 0
-    if late: k=seat(180,199,f); BAR['B'].location=BASE['Bar_B']+Vector((-.085,0,0))*k; BAR['R'].location=BASE['Bar_R']+Vector((0,0,.085))*k
-    rv=24<=f<=203; [s.show(rv) for s in ROW]; FLOOR.hide_render=f<24
+    if late: k=seat(180,199,f); BAR['B'].location=BASE['Bar_B']+Vector((-.085,0,0))*k+Vector((-.0003,0,0)); BAR['R'].location=BASE['Bar_R']+Vector((0,0,.085))*k+Vector((0,0,.0003))
+    rv=24<=f<=203; [s.show(rv) for s in ROW]; FLOOR.hide_render=f<36
     if rv:
         off(S2.m['Sash_L'],(0,0,.20),seat(37,50,f)); off(S2.m['Sash_S'],(0,0,.27),seat(35,48,f)); off(S2.m['Sash_R'],(0,0,.13),seat(39,52,f))
         lf(.10+.63*ss(62,84,f)+.60*ss(88,95,f)); lo.hide_render=f>=96; g=lerp(.17,.085,ss(66,83,f)) if f<89 else .085*seat(89,98,f)
@@ -160,7 +164,7 @@ def upd(t):
         q=lerp(1.,.62,ss(66,83,f)) if f<92 else .62*seat(92,102,f); off(S3.m['Gasket_R_In'],(0,-.022,.075),q); off(S3.m['Gasket_R_Out'],(0,.022,.075),q)
         bo.data.vertices.foreach_set('co',bead(f).ravel()); bo.data.update(); G.location=(head(f),-.0165,-.0455)
         tw=(f-124)/25; ws.data.vertices.foreach_set('co',stream(max(0,tw)).ravel()); ws.data.update(); ws.hide_render=tw<=0; f2.hide_render=tw<.25; so.data.vertices.foreach_set('co',spl(tw).ravel()); so.data.update(); fm(tw); pl(tw)
-        off(S6.m['Sash_R'],(0,0,.075),seat(154,168,f))
+        off(S6.m['Sash_R'],(0,0,1),lerp(.085,.019,sm((f-150)/19)) if f<175 else .019*seat(175,185,f))
     eye(f)
 # ---------- labels ----------
 def at(o,x,y,z): bpy.context.view_layer.update(); c=[o.matrix_world@Vector(q) for q in o.bound_box]; f=lambda i,k:lerp(min(p[i] for p in c),max(p[i] for p in c),k); return Vector((f(0,x),f(1,y),f(2,z)))
@@ -168,7 +172,7 @@ def loc_(s,p): bpy.context.view_layer.update(); return s.root.matrix_world@Vecto
 LABS=dict(apart=dict(frame=lambda:at(O('Jamb_L'),.5,0,.35),sash=lambda:at(O('Stile_R_R'),.5,0,.25),glass=lambda:at(O('Glass_R_Inner'),.45,.5,.45),rubber=lambda:at(O('Gasket_R_In'),.01,.5,.7),shutter=lambda:at(O('Slat_04_Body'),.92,.5,.5),box=lambda:at(O('Box_Top'),.7,0,.9)),
  section=dict(chamber=lambda:loc_(S2,(.62,.037,.087)),rail=lambda:loc_(S2,(.62,.037,.036))),tape=dict(tape=lambda:loc_(S3,(.985,.037,.0984)),rubber=lambda:at(S3.m['Gasket_R_In'],0,.5,.25),glass=lambda:at(S3.m['Glass_R_Inner'],0,.5,.25)),
  silicone=dict(bead=lambda:loc_(S4,(head(114)-.03,-.0175,-.047))),drain=dict(slot=lambda:loc_(S5,(XD,.2105,.0125))),foot=dict(block=lambda:at(BL[1],0,.3,.5),brush=lambda:loc_(S6,(1.02,.0262,.029))),corner=dict(mitre=lambda:WO+Vector((W+.022,-.0145,-.022))),whole=dict(sash=lambda:at(O('Stile_R_R'),.5,0,.55)))
-if os.environ.get('LAB'):
+if os.environ.get('LAB') or '--lab' in a:
     o={}
     for s,f in STOP.items(): upd(f/FPS); bpy.context.view_layer.update(); o[s]={k:project(v())[:2] for k,v in LABS[s].items()}
     d=os.environ.get('OUT') or HERE; os.makedirs(d,exist_ok=True); json.dump(o,open(os.path.join(d,f'labels_{shot}.json'),'w'),indent=1); print('LAB',json.dumps(o),flush=True)
