@@ -23,5 +23,10 @@ jobs:
           for r in $RUNS; do mkdir -p dl/$r; gh run download $r -D dl/$r; find dl/$r -name '*.mp4' | while read f; do n=$(basename "$f" .mp4); s=${n%_*}; k=$((10#${n##*_})); mkdir -p fr/$s; ffmpeg -nostdin -v error -y -i "$f" -vf scale=in_range=pc:out_range=pc -start_number $k -q:v 1 "fr/$s/%04d.jpg"; done; done
           for s in fr/*/; do echo "$s $(ls $s | wc -l)"; done
       - run: OUTM=$PWD/media python3 assemble.py fr $FIN && du -sh media
+      - name: part clips
+        run: |
+          mkdir -p media/clips media/posters
+          mk(){ ffmpeg -nostdin -v error -y -framerate 18 -start_number $2 -i fr/b/%04d.jpg -frames:v $3 -filter_complex "[0]trim=end_frame=$3,split[a][b];[b]reverse[r];[a][r]concat,scale=1280:-2:flags=lanczos,format=yuv420p" -frames:v $(($3*2)) -c:v libx264 -crf 22 -preset slow -an -movflags +faststart media/clips/$1.mp4; ffmpeg -nostdin -v error -y -i fr/b/$(printf %04d $4).jpg -vf scale=1280:-2 media/posters/$1.webp; }
+          mk silicone 102 24 114 || true; mk corner 188 26 202 || true; mk section 42 24 54 || true; ls -la media/clips media/posters
       - uses: actions/upload-artifact@v4
         with: {name: media, path: media, retention-days: 7, compression-level: 0}

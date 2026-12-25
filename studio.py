@@ -116,7 +116,7 @@ for s,y,t in(('L',.24,28),('R',-.42,30)):
     ex([O('Sash_'+s)],(0,y,0),t,t+13)
     for nm,d in dict(Gasket_X_In=-.17,Glass_X_Inner=.075,Spacer_X=.12,Spacer_Seal_A_X=.11,Spacer_Seal_B_X=.13,Glass_X_Outer=.165,Gasket_X_Out=.21).items(): ex([O(nm.replace('_X','_'+s))],(0,d,0),t-2,t+9)
     ex(pick('Handle_'+s),(0,-.26,0),t+2,t+14); ex(pick('Wheel_'+s,'Wheel_Pin_'+s,'Wheel_Carriage_'+s,'Foot_Brush_'+s),(0,0,-.085),t-2,t+9)
-ex(BAR.values(),(0,-1.02,0),31,45); BASE={o.name:o.location.copy() for o,*_ in EX}
+ex(BAR.values(),(0,-.84,0),31,45); BASE={o.name:o.location.copy() for o,*_ in EX}
 OPEN=-.45
 # ---------- light that travels with the eye ----------
 LT={}
@@ -132,7 +132,7 @@ def K_(f,foc,dl,dt,lens,fs,s,shift=(.13,0),pl=1.,pshift=-.13,pside=.045,bow=(0,0
     foc=Vector(foc); return dict(f=f,foc=foc,loc=foc+(Vector(pd or dl)*pl if P else Vector(dl)),tgt=foc+Vector(dt),lens=lens*(.62 if P else 1),fs=fs,s=s,sh=(pside,pshift) if P else shift,bow=Vector(bow),gain=gain,lc=Vector(lc) if lc else foc)
 C0=Vector((.82,-.05,.68)); WO=Vector((XW,YW,ZW))
 KEY=[K_(0,(.95,-.30,.50),(-.32,-.55,.02),(0,0,0),42,2.8,1.15,(0,0),lc=C0,pshift=0,pside=0),
- K_(22,C0,(-3.0,-3.95,1.20),(-.02,0,.06),42,4,1.25,(.10,0),pl=.98,pshift=-.10,pside=0,bow=(-.2,-.3,.1),gain=1.5),
+ K_(22,C0,(-3.18,-4.19,1.28),(-.02,0,-.01),42,4,1.25,(.10,0),pl=.98,pshift=-.10,pside=0,bow=(-.2,-.3,.1),gain=1.5),
  K_(54,(3.2,Y0+.075,.090),(-.50,-.40,.21),(.05,0,.008),58,8,.42,pl=1.2,bow=(-.2,-.55,.30)),
  K_(86,(3.85,Y3+.037,.142),(-.36,-.30,.15),(.012,0,.006),58,10,.34,pl=1.05,bow=(0,-.42,.13)),
  K_(114,(4.62,Y4-.0135,.046),(-.30,-.41,.215),(.01,0,.018),50,8,.40,pl=1.05,bow=(0,-.42,.13)),
